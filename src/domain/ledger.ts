@@ -145,7 +145,7 @@ export function resolveRectifyLedger(metrics: LedgerMetrics): { key: RectifyLedg
   if (metrics.pendingReview > 0) return { key: 'review', label: '待核查' };
   if (metrics.rectification.pending > 0) return { key: 'pending', label: '待整改' };
   if (metrics.rectification.in_progress > 0) return { key: 'in_progress', label: '整改中' };
-  if (metrics.rectification.closed > 0) return { key: 'closed', label: '已销号' };
+  if (metrics.rectification.closed > 0) return { key: 'closed', label: '已整改' };
   return { key: 'none', label: '无需整改' };
 }
 
@@ -214,15 +214,19 @@ export function buildDistribution(metrics: LedgerMetrics): ClueDistributionItem[
   }));
 }
 
+function clipsBetween(clips: ServiceClip[], from: string, to: string): ServiceClip[] {
+  return clips.filter((clip) => {
+    const date = clip.serviceStart.slice(0, 10);
+    return date >= from && date <= to;
+  });
+}
+
 export function buildLedgerSnapshot(
   clips: ServiceClip[],
   effectiveFindings: EffectiveFinding[],
   period: ResolvedPeriod,
 ): LedgerSnapshot {
-  const periodClips = clips.filter((clip) => {
-    const date = clip.serviceStart.slice(0, 10);
-    return date >= period.from && date <= period.to;
-  });
+  const periodClips = clipsBetween(clips, period.from, period.to);
   const metrics = computeMetrics(periodClips, effectiveFindings);
   return {
     period,
@@ -231,6 +235,35 @@ export function buildLedgerSnapshot(
     rows: buildInstitutionRows(periodClips, effectiveFindings),
     trend: buildTrend(periodClips, effectiveFindings, period.from, period.to, 7),
     distribution: buildDistribution(metrics),
+  };
+}
+
+export interface PeriodComparison {
+  from: string;
+  to: string;
+  current: LedgerMetrics;
+  previousFrom: string;
+  previousTo: string;
+  previous: LedgerMetrics;
+}
+
+/** 与给定区间等长且紧邻其前的上一周期。 */
+export function comparePeriodMetrics(
+  clips: ServiceClip[],
+  effectiveFindings: EffectiveFinding[],
+  from: string,
+  to: string,
+): PeriodComparison {
+  const spanDays = Math.max(1, diffDays(from, to) + 1);
+  const previousTo = addDays(from, -1);
+  const previousFrom = addDays(previousTo, -(spanDays - 1));
+  return {
+    from,
+    to,
+    current: computeMetrics(clipsBetween(clips, from, to), effectiveFindings),
+    previousFrom,
+    previousTo,
+    previous: computeMetrics(clipsBetween(clips, previousFrom, previousTo), effectiveFindings),
   };
 }
 

@@ -109,16 +109,7 @@ export function evaluateClip(clip: ServiceClip, rule: ServiceRule): ClipEvaluati
   };
 }
 
-const CLUE_TYPE_SUFFIX: Record<ClueType, string> = {
-  no_service: 'NS',
-  short_duration: 'SD',
-  missing_action: 'MA',
-  suspected_posing: 'SP',
-};
-
-export function createClueId(clipId: string, type: ClueType, idSuffix?: string): string {
-  return `CL-${clipId}-${CLUE_TYPE_SUFFIX[type]}${idSuffix ? `-${idSuffix}` : ''}`;
-}
+const CLUE_TYPE_ORDER: ClueType[] = ['no_service', 'short_duration', 'missing_action', 'suspected_posing'];
 
 export function detectClipFindings(clip: ServiceClip, rule: ServiceRule): Finding[] {
   const evaluation = evaluateClip(clip, rule);
@@ -227,21 +218,31 @@ export function detectClipFindings(clip: ServiceClip, rule: ServiceRule): Findin
     }
   }
 
-  return drafts.map((draft) => ({
+  return drafts.map((draft, index) => ({
     ...draft,
-    id: createClueId(draft.clipId, draft.type, draft.idSuffix),
+    id: String(index),
   }));
 }
 
 export function detectFindings(clips: ServiceClip[], rules: ServiceRule[] = Object.values(RULE_MAP)): Finding[] {
   const ruleMap = new Map(rules.map((rule) => [rule.serviceId, rule]));
+  const startByClip = new Map(clips.map((clip) => [clip.id, clip.serviceStart]));
   const findings: Finding[] = [];
   for (const clip of clips) {
     const rule = ruleMap.get(clip.serviceId);
     if (!rule) continue;
     findings.push(...detectClipFindings(clip, rule));
   }
-  return findings;
+  // 按列表默认顺序（服务时间倒序、定位秒数、疑点类型）从 0 递增编号，使线索列表编号连续
+  return findings
+    .sort((a, b) => {
+      const startA = startByClip.get(a.clipId) ?? '';
+      const startB = startByClip.get(b.clipId) ?? '';
+      if (startA !== startB) return startB.localeCompare(startA);
+      if (a.focusSec !== b.focusSec) return a.focusSec - b.focusSec;
+      return CLUE_TYPE_ORDER.indexOf(a.type) - CLUE_TYPE_ORDER.indexOf(b.type);
+    })
+    .map((finding, index) => ({ ...finding, id: String(index) }));
 }
 
 export function applyDispositions(findings: Finding[], dispositions: DispositionMap): EffectiveFinding[] {
@@ -282,7 +283,7 @@ export const DISPOSITION_ACTION_LABEL: Record<DispositionAction, string> = {
   confirm: '确认疑点',
   dismiss: '排除疑点',
   start_rectify: '开始整改',
-  close_rectify: '完成整改并销号',
+  close_rectify: '完成整改',
 };
 
 export function normalizeDisposition(current: Disposition | undefined): Disposition {

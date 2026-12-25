@@ -1,4 +1,4 @@
-import { CheckCircle2, Star, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import { formatClockPrecise, formatPercent } from '@/domain/format';
 import type { ClipEvaluation, ServiceRule } from '@/domain/types';
 
@@ -99,11 +99,6 @@ export function RuleChecklist({
           met={evaluation.idleMet}
         />
       </ul>
-
-      <div className="rule-check__note">
-        <Star size={13} aria-hidden="true" />
-        标记“核心动作”的缺失属于高风险疑点；待核查线索同样计入当前有效达标状态。
-      </div>
     </div>
   );
 }

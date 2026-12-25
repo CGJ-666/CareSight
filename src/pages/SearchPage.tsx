@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ClueTypeBadge, ComplianceBadge } from '@/components/ui/StatusBadge';
+import { Pagination, useListPagination } from '@/components/ui/Pagination';
 
 export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -50,6 +51,13 @@ export default function SearchPage() {
 
   const activeTokens = describeSearchFilters(applied);
   const filteredNow = hasActiveSearchFilters(applied);
+  const {
+    page,
+    pageSize,
+    setPage,
+    setPageSize,
+    pageItems,
+  } = useListPagination(results, [applied]);
 
   const updateDraft = (patch: Partial<SearchFilters>) => {
     setDraft((current) => normalizeSearchFilters({ ...current, ...patch }));
@@ -93,17 +101,7 @@ export default function SearchPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="服务检索 · 片段精准定位"
-        title="服务检索"
-        description="按机构、护理员、服务对象、日期、服务项目与达标状态组合检索，一键定位到骨架回放片段及疑点发生时刻。"
-        meta={
-          <>
-            <span className="meta-chip">共收录 {clips.length} 条服务片段</span>
-            <span className="meta-chip">检索条件同步至地址栏</span>
-          </>
-        }
-      />
+      <PageHeader eyebrow="长护智眼" title="服务检索" />
 
       <form className="card search-form" onSubmit={handleSubmit} noValidate>
         <div className="search-form__grid">
@@ -125,7 +123,7 @@ export default function SearchPage() {
             </span>
           </Field>
 
-          <Field label="护理员" htmlFor="filter-caregiver" hint={draft.institutionId ? '仅列出所选机构的护理员' : undefined}>
+          <Field label="护理员" htmlFor="filter-caregiver">
             <span className="select-wrap">
               <select
                 id="filter-caregiver"
@@ -150,7 +148,7 @@ export default function SearchPage() {
               type="text"
               value={draft.elder}
               maxLength={30}
-              placeholder="输入老人姓名，支持模糊匹配"
+              placeholder="输入老人姓名"
               autoComplete="off"
               onChange={(event) => updateDraft({ elder: event.target.value })}
             />
@@ -219,20 +217,12 @@ export default function SearchPage() {
               <span className="field__error" role="alert">
                 {dateError}
               </span>
-            ) : (
-              <span className="field__hint">按服务开始日期闭区间匹配，可仅填写一端</span>
-            )}
+            ) : null}
           </div>
         </div>
 
         <div className="search-form__footer">
-          <div className="search-form__live">
-            {dateError ? (
-              <span className="text-danger">请先修正日期范围后再查询</span>
-            ) : (
-              <span>当前数据范围：2026-11-26 至 2026-12-25</span>
-            )}
-          </div>
+          {dateError ? <span className="text-danger">请先修正日期范围后再查询</span> : null}
           <div className="search-form__buttons">
             <Button variant="ghost" icon={<RotateCcw size={15} />} onClick={handleReset}>
               重置条件
@@ -250,21 +240,15 @@ export default function SearchPage() {
             <h2 className="section-title">
               检索结果 <span className="section-count">{results.length}</span>
             </h2>
-            <div className="results-tokens">
-              {filteredNow ? (
-                activeTokens.map((token) => (
+            {filteredNow ? (
+              <div className="results-tokens">
+                {activeTokens.map((token) => (
                   <span key={token} className="filter-token">
                     {token}
                   </span>
-                ))
-              ) : (
-                <span className="text-muted">未设置筛选条件，展示全部服务片段</span>
-              )}
-            </div>
-          </div>
-          <div className="results-head__hint">
-            <ArrowUpRight size={14} aria-hidden="true" />
-            点击“定位回放”将自动跳转到疑点发生时刻
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -272,7 +256,6 @@ export default function SearchPage() {
           <EmptyState
             icon={<SearchX size={26} />}
             title="没有符合条件的服务片段"
-            description="当前组合条件过窄，建议放宽日期区间、更换机构或清空部分条件后重试。"
             action={
               <Button variant="primary" onClick={handleReset}>
                 清空筛选条件
@@ -297,14 +280,13 @@ export default function SearchPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {results.map((clip) => {
+                  {pageItems.map((clip) => {
                     const clues = activeFindingsForClip(clip.id, effectiveFindings);
                     const status = effectiveStatusOf(clip.id, effectiveFindings);
                     return (
                       <tr key={clip.id}>
                         <td>
                           <div className="cell-primary">{SERVICE_MAP[clip.serviceId].name}</div>
-                          <div className="cell-sub mono">{clip.id}</div>
                         </td>
                         <td>
                           <div className="cell-primary">{ELDER_MAP[clip.elderId].name}</div>
@@ -347,7 +329,7 @@ export default function SearchPage() {
             </div>
 
             <div className="search-cards">
-              {results.map((clip) => {
+              {pageItems.map((clip) => {
                 const clues = activeFindingsForClip(clip.id, effectiveFindings);
                 const status = effectiveStatusOf(clip.id, effectiveFindings);
                 return (
@@ -355,7 +337,6 @@ export default function SearchPage() {
                     <div className="search-card__head">
                       <div>
                         <div className="search-card__title">{SERVICE_MAP[clip.serviceId].name}</div>
-                        <div className="cell-sub mono">{clip.id}</div>
                       </div>
                       <ComplianceBadge status={status} />
                     </div>
@@ -379,6 +360,15 @@ export default function SearchPage() {
                 );
               })}
             </div>
+
+            <Pagination
+              total={results.length}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="条服务片段"
+            />
           </>
         )}
       </section>

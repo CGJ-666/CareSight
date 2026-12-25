@@ -121,10 +121,6 @@ export const REVIEW_LABEL: Record<ReviewStatus, string> = {
 export const RECTIFY_LABEL: Record<RectifyStatus, string> = {
   pending: '待整改',
   in_progress: '整改中',
-  closed: '已销号',
+  closed: '已整改',
 };
 
-export const SEVERITY_LABEL = {
-  high: '高风险',
-  medium: '中风险',
-} as const;

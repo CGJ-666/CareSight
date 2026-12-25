@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ClipboardList,
   Clapperboard,
   LayoutDashboard,
+  LogOut,
   Menu,
   Search,
   ShieldAlert,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { DEMO_NOW } from '@/domain/types';
+import { useAuth } from '@/state/AuthStore';
 
 const NAV_GROUPS = [
   {
@@ -56,20 +58,32 @@ export function BrandMark({ size = 38 }: { size?: number }) {
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
-      <circle cx="22" cy="16.4" r="3.1" fill="#D7B06B" />
+      <circle cx="22" cy="16.4" r="3.1" fill="#93c5fd" />
       <path
         d="M22 19.8V27.6M16.8 22.6L27.2 22.6M22 27.6L17.4 34M22 27.6L26.6 34"
-        stroke="#D7B06B"
+        stroke="#93c5fd"
         strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="22" cy="27.6" r="1.2" fill="#F4F0E6" />
+      <circle cx="22" cy="27.6" r="1.2" fill="#eff5ff" />
     </svg>
   );
 }
 
-function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
+function Sidebar({
+  open,
+  onNavigate,
+  displayName,
+  username,
+  onLogout,
+}: {
+  open: boolean;
+  onNavigate: () => void;
+  displayName: string;
+  username: string;
+  onLogout: () => void;
+}) {
   return (
     <aside className={`sidebar ${open ? 'sidebar--open' : ''}`} aria-label="主导航">
       <div className="sidebar__brand">
@@ -106,18 +120,23 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
         ))}
       </nav>
 
-      <div className="sidebar__foot">
-        <div className="sidebar__seal">
-          <span className="sidebar__seal-mark">监</span>
-          <div>
-            <div className="sidebar__seal-title">过程可溯 · 疑点可证</div>
-            <div className="sidebar__seal-desc">火柴人骨架脱敏回放</div>
-          </div>
-        </div>
-        <div className="sidebar__version">
-          <span>V1.0 演示版</span>
-          <span>本地留存处理记录</span>
-        </div>
+      <div className="sidebar__user">
+        <span className="sidebar__avatar" aria-hidden="true">
+          <UserRound size={16} />
+        </span>
+        <span className="sidebar__user-name" title={`账号：${username}`}>
+          {displayName}
+        </span>
+        <button
+          type="button"
+          className="sidebar__logout"
+          aria-label="退出登录"
+          title="退出登录"
+          onClick={onLogout}
+        >
+          <LogOut size={15} aria-hidden="true" />
+          <span>退出</span>
+        </button>
       </div>
     </aside>
   );
@@ -125,15 +144,31 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
 
 export function AppShell() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { session, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
 
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const displayName = session?.displayName ?? '医保监管员';
+  const username = session?.username ?? '';
+
   return (
     <div className="app-shell">
-      <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
+      <Sidebar
+        open={sidebarOpen}
+        onNavigate={() => setSidebarOpen(false)}
+        displayName={displayName}
+        username={username}
+        onLogout={handleLogout}
+      />
       {sidebarOpen ? <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" /> : null}
 
       <div className="app-main">
@@ -157,12 +192,6 @@ export function AppShell() {
             <div className="topbar__data">
               <span className="live-dot" aria-hidden="true" />
               数据截止 <strong>{DEMO_NOW}</strong>
-            </div>
-            <div className="topbar__user">
-              <span className="topbar__avatar" aria-hidden="true">
-                <UserRound size={16} />
-              </span>
-              <span>医保监管员</span>
             </div>
           </div>
         </header>

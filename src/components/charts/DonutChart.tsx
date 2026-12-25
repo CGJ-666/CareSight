@@ -2,10 +2,10 @@ import type { ClueDistributionItem } from '@/domain/ledger';
 import type { ClueType } from '@/domain/types';
 
 export const CLUE_COLORS: Record<ClueType, string> = {
-  no_service: '#B33A32',
-  short_duration: '#C8862B',
-  missing_action: '#2C6478',
-  suspected_posing: '#8C6A4A',
+  no_service: '#b42318',
+  short_duration: '#d08a24',
+  missing_action: '#4a86e8',
+  suspected_posing: '#6c84c4',
 };
 
 export function DonutChart({

@@ -4,14 +4,12 @@ import {
   COMPLIANCE_LABEL,
   RECTIFY_LABEL,
   REVIEW_LABEL,
-  SEVERITY_LABEL,
 } from '@/domain/catalog';
 import type {
   ClueType,
   ComplianceStatus,
   RectifyStatus,
   ReviewStatus,
-  Severity,
 } from '@/domain/types';
 
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'muted' | 'gold';
@@ -19,7 +17,6 @@ export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 
 export function Badge({
   tone = 'neutral',
   children,
-  withDot = false,
   title,
 }: {
   tone?: BadgeTone;
@@ -29,7 +26,6 @@ export function Badge({
 }) {
   return (
     <span className={`badge badge--${tone}`} title={title}>
-      {withDot ? <span className="badge__dot" aria-hidden="true" /> : null}
       {children}
     </span>
   );
@@ -45,7 +41,7 @@ export function ComplianceBadge({ status }: { status: ComplianceStatus }) {
 }
 
 export function ReviewBadge({ status }: { status: ReviewStatus }) {
-  const tone: BadgeTone = status === 'pending' ? 'warning' : status === 'confirmed' ? 'danger' : 'muted';
+  const tone: BadgeTone = status === 'pending' ? 'warning' : status === 'confirmed' ? 'success' : 'muted';
   return <Badge tone={tone}>{REVIEW_LABEL[status]}</Badge>;
 }
 
@@ -53,14 +49,6 @@ export function RectifyBadge({ status }: { status?: RectifyStatus }) {
   if (!status) return <span className="text-muted">—</span>;
   const tone: BadgeTone = status === 'pending' ? 'warning' : status === 'in_progress' ? 'info' : 'success';
   return <Badge tone={tone}>{RECTIFY_LABEL[status]}</Badge>;
-}
-
-export function SeverityBadge({ severity }: { severity: Severity }) {
-  return (
-    <Badge tone={severity === 'high' ? 'danger' : 'warning'}>
-      {SEVERITY_LABEL[severity]}
-    </Badge>
-  );
 }
 
 export function ClueTypeBadge({ type }: { type: ClueType }) {

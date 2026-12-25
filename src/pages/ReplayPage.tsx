@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  CheckCircle2,
   ChevronDown,
-  Crosshair,
   SearchX,
   ShieldCheck,
   Star,
@@ -23,7 +21,6 @@ import { RULE_MAP } from '@/domain/compliance/rules';
 import {
   formatClockPrecise,
   formatMinutes,
-  formatPercent,
   formatShortDate,
 } from '@/domain/format';
 import { useRegulation } from '@/state/RegulationStore';
@@ -75,16 +72,12 @@ export default function ReplayPage() {
   if (!clip) {
     return (
       <>
-        <PageHeader
-          eyebrow="服务回放 · 骨架过程核验"
-          title="未找到服务片段"
-          description="该片段编号不在当前演示数据中，可能已被移除或链接有误。"
-        />
+        <PageHeader eyebrow="服务回放" title="未找到服务片段" />
         <div className="card">
           <EmptyState
             icon={<SearchX size={26} />}
             title="无法加载回放片段"
-            description="请返回服务检索，重新选择机构、护理员或服务项目后再定位回放。"
+            description="请返回服务检索重新选择片段。"
             action={
               <Link to="/search" className="btn btn--primary">
                 前往服务检索
@@ -274,15 +267,13 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
   return (
     <>
       <PageHeader
-        eyebrow="服务回放 · 骨架过程核验"
+        eyebrow="服务回放"
         title={service.name}
-        description={`${institution?.name ?? ''} · 护理员 ${caregiver?.name ?? ''} 为服务对象 ${elder?.name ?? ''} 提供${service.name}，以脱敏火柴人骨架还原服务过程。`}
         meta={
           <>
             <span className="meta-chip">服务时间 {clip.serviceStart}</span>
             <span className="meta-chip">实际服务 {formatMinutes(clip.actualMinutes)}</span>
-            <span className="meta-chip">回放片段 {duration} 秒 · 5 fps</span>
-            <span className="meta-chip meta-chip--soft">{SCENE_LABEL[clip.sceneType]}</span>
+            <span className="meta-chip">片段时长 {duration} 秒</span>
           </>
         }
         actions={
@@ -301,7 +292,7 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                     const itemElder = ELDER_MAP[item.elderId];
                     return (
                       <option key={item.id} value={item.id}>
-                        {item.id} · {formatShortDate(item.serviceStart.slice(0, 10))} {item.serviceStart.slice(11)} · {itemElder?.name} · {itemService?.shortName}
+                        {formatShortDate(item.serviceStart.slice(0, 10))} {item.serviceStart.slice(11)} · {itemElder?.name} · {itemService?.shortName}
                       </option>
                     );
                   })}
@@ -320,7 +311,6 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
               <div className="player-card__bar-title">
                 <span className="rec-dot" aria-hidden="true" />
                 片段回放
-                <span className="player-card__id">{clip.id}</span>
               </div>
               <div className="player-card__toggles">
                 <label className="toggle">
@@ -376,12 +366,6 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
             onSeek={(value) => seekTo(value, true)}
             onSelectClue={handleSelectClue}
           />
-
-          <div className="replay-notes">
-            <span><i className="note-dot note-dot--teal" />骨架由 17 个关键点实时连线生成，不含原始影像</span>
-            <span><i className="note-dot note-dot--gold" />设施与人物共用同一坐标系，保持真实空间关系</span>
-            <span><i className="note-dot note-dot--red" />红色虚线框为当前选中疑点的证据时段</span>
-          </div>
         </div>
 
         <aside className="replay-side" aria-label="片段详情与合规核验">
@@ -457,11 +441,7 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                   </div>
                   <div>
                     <dt>回放片段时长</dt>
-                    <dd>{duration} 秒 <span>共 {frameCount} 帧，5 fps 采样</span></dd>
-                  </div>
-                  <div>
-                    <dt>片段编号</dt>
-                    <dd className="mono">{clip.id}</dd>
+                    <dd>{duration} 秒</dd>
                   </div>
                   <div>
                     <dt>场景类型</dt>
@@ -488,11 +468,6 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                     <span>最长空档 <strong>≤ {rule.maxIdleSec} 秒</strong></span>
                   </div>
                 </div>
-
-                <div className="info-hint">
-                  <CheckCircle2 size={15} aria-hidden="true" />
-                  实际时长达标：{evaluation.durationMet ? '满足' : '未满足'}，当前实测有效动作占比 {formatPercent(evaluation.effectiveRatio)}。
-                </div>
               </div>
             ) : (
               <div className="rules-view">
@@ -512,10 +487,7 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                 <RuleChecklist rule={rule} evaluation={evaluation} actualMinutes={clip.actualMinutes} />
 
                 <div className="side-section-head">
-                  <div>
-                    <h3>疑点线索</h3>
-                    <p>点击“定位证据时刻”可在回放画面中高亮证据时段</p>
-                  </div>
+                  <h3>疑点线索</h3>
                   <span className="side-section-head__count">
                     {activeCount === 0 ? '无有效疑点' : `有效 ${activeCount} 条`}
                     {dismissedCount > 0 ? ` · 已排除 ${dismissedCount} 条` : ''}
@@ -527,7 +499,6 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                     <ShieldCheck size={22} aria-hidden="true" />
                     <div>
                       <strong>规则核验通过</strong>
-                      <p>动作序列、服务时长与有效覆盖均符合“{service.name}”的监管规则要求，未生成疑点线索。</p>
                     </div>
                   </div>
                 ) : (
@@ -547,11 +518,6 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                     ))}
                   </div>
                 )}
-
-                <div className="rules-footnote">
-                  <Crosshair size={14} aria-hidden="true" />
-                  确认或排除后将立即同步到检索、疑点线索与监管台账；已排除线索保留为历史记录，不参与有效达标计算。
-                </div>
               </div>
             )}
           </div>

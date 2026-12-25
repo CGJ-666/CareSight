@@ -18,14 +18,13 @@ import {
   ClueTypeBadge,
   RectifyBadge,
   ReviewBadge,
-  SeverityBadge,
 } from '@/components/ui/StatusBadge';
 
 const ACTION_BUTTON_TEXT: Record<DispositionAction, string> = {
   confirm: '确认疑点',
   dismiss: '排除疑点',
   start_rectify: '开始整改',
-  close_rectify: '完成整改并销号',
+  close_rectify: '完成整改',
 };
 
 export function ClueEvidenceCard({
@@ -51,9 +50,9 @@ export function ClueEvidenceCard({
   const metricEntries = Object.entries(finding.metrics).slice(0, 4);
   const terminalNote =
     finding.review === 'dismissed'
-      ? '已排除：该线索不再计为有效疑点，片段达标状态已按剩余有效线索重新计算。'
+      ? '已排除，不再计入有效达标状态。'
       : finding.review === 'confirmed' && finding.rectification === 'closed'
-        ? '已完成整改并销号：事实认定保留，线索继续计入有效疑点。'
+        ? '已整改，仍计入有效疑点。'
         : null;
 
   return (
@@ -61,7 +60,6 @@ export function ClueEvidenceCard({
       <summary className="clue-card__summary">
         <span className="clue-card__summary-main">
           <ClueTypeBadge type={finding.type} />
-          <SeverityBadge severity={finding.severity} />
           <strong>{finding.title}</strong>
         </span>
         <span className="clue-card__summary-side">
@@ -139,7 +137,17 @@ export function ClueEvidenceCard({
         {(finding.review !== 'pending' || finding.rectification) ? (
           <div className="clue-card__trail" aria-label="处理状态轨迹">
             <span className="is-done">提交线索</span>
-            <span className="is-done">{REVIEW_LABEL[finding.review]}</span>
+            <span
+              className={
+                finding.review === 'confirmed'
+                  ? 'is-done'
+                  : finding.review === 'dismissed'
+                    ? 'is-muted'
+                    : 'is-current'
+              }
+            >
+              {REVIEW_LABEL[finding.review]}
+            </span>
             {finding.rectification ? (
               <span className={finding.rectification === 'closed' ? 'is-done' : 'is-current'}>
                 {RECTIFY_LABEL[finding.rectification]}

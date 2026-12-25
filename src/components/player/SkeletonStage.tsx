@@ -3,8 +3,8 @@ import { BONES, type Joints, type Point } from '@/domain/types';
 type ActorName = 'elder' | 'caregiver';
 
 const ACTOR_COLOR: Record<ActorName, string> = {
-  elder: '#0B514A',
-  caregiver: '#A96B2E',
+  elder: '#1e3a8a',
+  caregiver: '#2f6fe4',
 };
 
 const HEAD_RADIUS = 11.5;
@@ -72,9 +72,9 @@ export function SkeletonLayer({
         const head = actorJoints.head;
         return (
           <g key={actor}>
-            <path d={path} fill="none" stroke="#F7FAF8" strokeWidth={7.6} strokeLinecap="round" strokeLinejoin="round" opacity={0.88} />
+            <path d={path} fill="none" stroke="#f4f8ff" strokeWidth={7.6} strokeLinecap="round" strokeLinejoin="round" opacity={0.88} />
             <path d={path} fill="none" stroke={color} strokeWidth={4.1} strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx={head[0]} cy={head[1]} r={HEAD_RADIUS} fill="#F8FBFA" stroke={color} strokeWidth={3.6} />
+            <circle cx={head[0]} cy={head[1]} r={HEAD_RADIUS} fill="#f7faff" stroke={color} strokeWidth={3.6} />
             {Object.entries(actorJoints).map(([name, point]) =>
               name === 'head' ? null : (
                 <circle key={name} cx={point[0]} cy={point[1]} r={2.5} fill={color} stroke="#FFFFFF" strokeWidth={0.8} />

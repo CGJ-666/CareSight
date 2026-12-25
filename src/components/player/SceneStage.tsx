@@ -8,8 +8,8 @@ import { formatClockPrecise } from '@/domain/format';
 import type { EffectiveFinding, SceneElement, ServiceClip } from '@/domain/types';
 import { SkeletonLayer } from './SkeletonStage';
 
-const STROKE = '#5E857D';
-const WOOD = '#9B8A70';
+const STROKE = '#5578b0';
+const WOOD = '#8fa2c0';
 
 function sortedForBack(elements: SceneElement[]): SceneElement[] {
   const zoneKinds = ['bathroomZone', 'window', 'door', 'route'];
@@ -32,14 +32,14 @@ function renderFacility(element: SceneElement, x: number, y: number) {
             width={w}
             height={h}
             rx={14}
-            fill="rgba(11,81,74,0.055)"
-            stroke="#6E9D95"
+            fill="rgba(29,78,216,0.055)"
+            stroke="#6c93d0"
             strokeWidth={1.6}
             strokeDasharray="7 6"
           />
           <path
             d={`M${x + 14} ${y + h - 14} h${w - 28}`}
-            stroke="#A8C4BE"
+            stroke="#aac3e6"
             strokeWidth={1}
             strokeDasharray="3 6"
           />
@@ -54,8 +54,8 @@ function renderFacility(element: SceneElement, x: number, y: number) {
             width={w}
             height={h}
             rx={9}
-            fill="rgba(185,138,69,0.09)"
-            stroke="#C4A473"
+            fill="rgba(96,165,250,0.10)"
+            stroke="#85a8e3"
             strokeWidth={1.3}
             strokeDasharray="6 5"
           />
@@ -66,7 +66,7 @@ function renderFacility(element: SceneElement, x: number, y: number) {
                 key={index}
                 d={`M${cx} ${y + 6} l8 5 l-8 5`}
                 fill="none"
-                stroke="#BE9C6B"
+                stroke="#7e9fd9"
                 strokeWidth={1.4}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -78,25 +78,25 @@ function renderFacility(element: SceneElement, x: number, y: number) {
     case 'window':
       return (
         <g key={element.id} opacity={0.9}>
-          <rect x={x} y={y} width={w} height={h} rx={5} fill="#EAF4F4" stroke="#9BB8B5" strokeWidth={1.6} />
-          <line x1={x + w / 2} x2={x + w / 2} y1={y} y2={y + h} stroke="#B7CDCA" strokeWidth={1.2} />
-          <line x1={x} x2={x + w} y1={y + h / 2} y2={y + h / 2} stroke="#B7CDCA" strokeWidth={1.2} />
-          <line x1={x - 7} x2={x + w + 7} y1={y + h + 5} y2={y + h + 5} stroke="#9BB8B5" strokeWidth={1.6} strokeLinecap="round" />
+          <rect x={x} y={y} width={w} height={h} rx={5} fill="#eaf2ff" stroke="#9cb8e0" strokeWidth={1.6} />
+          <line x1={x + w / 2} x2={x + w / 2} y1={y} y2={y + h} stroke="#b5cbe9" strokeWidth={1.2} />
+          <line x1={x} x2={x + w} y1={y + h / 2} y2={y + h / 2} stroke="#b5cbe9" strokeWidth={1.2} />
+          <line x1={x - 7} x2={x + w + 7} y1={y + h + 5} y2={y + h + 5} stroke="#9cb8e0" strokeWidth={1.6} strokeLinecap="round" />
         </g>
       );
     case 'door':
       return (
         <g key={element.id}>
-          <rect x={x} y={y} width={w} height={h} rx={3} fill="#F0EADF" stroke={WOOD} strokeWidth={1.6} />
-          <rect x={x + 4} y={y + 8} width={w - 8} height={h * 0.38} rx={2} fill="none" stroke="#BBAA90" strokeWidth={1} />
-          <rect x={x + 4} y={y + h * 0.5} width={w - 8} height={h * 0.36} rx={2} fill="none" stroke="#BBAA90" strokeWidth={1} />
+          <rect x={x} y={y} width={w} height={h} rx={3} fill="#eef3fb" stroke={WOOD} strokeWidth={1.6} />
+          <rect x={x + 4} y={y + 8} width={w - 8} height={h * 0.38} rx={2} fill="none" stroke="#a9bbd8" strokeWidth={1} />
+          <rect x={x + 4} y={y + h * 0.5} width={w - 8} height={h * 0.36} rx={2} fill="none" stroke="#a9bbd8" strokeWidth={1} />
           <circle cx={x + 4} cy={y + h * 0.5 - 6} r={2.2} fill={WOOD} />
         </g>
       );
     case 'handrail':
       return (
         <g key={element.id}>
-          <rect x={x} y={y} width={w} height={h} rx={h / 2} fill="#E9DCC8" stroke="#A89373" strokeWidth={1.5} />
+          <rect x={x} y={y} width={w} height={h} rx={h / 2} fill="#e4edfb" stroke="#8ea5cb" strokeWidth={1.5} />
           {[0.08, 0.34, 0.62, 0.9].map((ratio) => (
             <line
               key={ratio}
@@ -104,7 +104,7 @@ function renderFacility(element: SceneElement, x: number, y: number) {
               x2={x + w * ratio}
               y1={y - 13}
               y2={y + h}
-              stroke="#B4A181"
+              stroke="#9fb3d3"
               strokeWidth={2.2}
               strokeLinecap="round"
             />
@@ -114,23 +114,23 @@ function renderFacility(element: SceneElement, x: number, y: number) {
     case 'bed':
       return (
         <g key={element.id}>
-          <rect x={x - 6} y={y - 32} width={12} height={h + 34} rx={4} fill="#C7DAD4" stroke="#70938B" strokeWidth={1.5} />
-          <rect x={x + 8} y={y + h} width={10} height={22} rx={3} fill="#B8CDC7" stroke="#70938B" strokeWidth={1.2} />
-          <rect x={x + w - 18} y={y + h} width={10} height={18} rx={3} fill="#B8CDC7" stroke="#70938B" strokeWidth={1.2} />
-          <rect x={x} y={y} width={w} height={h} rx={10} fill="#EDF5F2" stroke={STROKE} strokeWidth={1.8} />
-          <rect x={x + 7} y={y - 7} width={w - 14} height={22} rx={9} fill="#FBFDFC" stroke="#A9C3BD" strokeWidth={1.2} />
-          <rect x={x + 24} y={y - 5} width={62} height={26} rx={11} fill="#FFFFFF" stroke="#BACFC9" strokeWidth={1.1} />
-          <rect x={x + w - 104} y={y + 9} width={90} height={h - 20} rx={6} fill="#D7E8E3" stroke="#A5C1BA" strokeWidth={1.1} />
-          <path d={`M${x + w - 88} ${y + 15} l54 20`} stroke="#B9D1CB" strokeWidth={1.2} strokeLinecap="round" />
+          <rect x={x - 6} y={y - 32} width={12} height={h + 34} rx={4} fill="#c9dbf5" stroke="#6e91cc" strokeWidth={1.5} />
+          <rect x={x + 8} y={y + h} width={10} height={22} rx={3} fill="#bed2ef" stroke="#6e91cc" strokeWidth={1.2} />
+          <rect x={x + w - 18} y={y + h} width={10} height={18} rx={3} fill="#bed2ef" stroke="#6e91cc" strokeWidth={1.2} />
+          <rect x={x} y={y} width={w} height={h} rx={10} fill="#edf4fe" stroke={STROKE} strokeWidth={1.8} />
+          <rect x={x + 7} y={y - 7} width={w - 14} height={22} rx={9} fill="#fbfdff" stroke="#a9c2e6" strokeWidth={1.2} />
+          <rect x={x + 24} y={y - 5} width={62} height={26} rx={11} fill="#FFFFFF" stroke="#b9cbe8" strokeWidth={1.1} />
+          <rect x={x + w - 104} y={y + 9} width={90} height={h - 20} rx={6} fill="#d6e4fa" stroke="#a4bfe5" strokeWidth={1.1} />
+          <path d={`M${x + w - 88} ${y + 15} l54 20`} stroke="#b7cceb" strokeWidth={1.2} strokeLinecap="round" />
         </g>
       );
     case 'cabinet':
       return (
         <g key={element.id}>
-          <rect x={x} y={y} width={w} height={h} rx={7} fill="#F3EEE4" stroke={WOOD} strokeWidth={1.6} />
-          <line x1={x + 5} x2={x + w - 5} y1={y + 8} y2={y + 8} stroke="#D6C9B4" strokeWidth={1} />
-          <line x1={x + 5} x2={x + w - 5} y1={y + h * 0.54} y2={y + h * 0.54} stroke="#D0C1A9" strokeWidth={1.1} />
-          <line x1={x + 5} x2={x + w - 5} y1={y + h * 0.76} y2={y + h * 0.76} stroke="#D0C1A9" strokeWidth={1.1} />
+          <rect x={x} y={y} width={w} height={h} rx={7} fill="#f1f5fc" stroke={WOOD} strokeWidth={1.6} />
+          <line x1={x + 5} x2={x + w - 5} y1={y + 8} y2={y + 8} stroke="#cdd9ec" strokeWidth={1} />
+          <line x1={x + 5} x2={x + w - 5} y1={y + h * 0.54} y2={y + h * 0.54} stroke="#c8d6ea" strokeWidth={1.1} />
+          <line x1={x + 5} x2={x + w - 5} y1={y + h * 0.76} y2={y + h * 0.76} stroke="#c8d6ea" strokeWidth={1.1} />
           <rect x={x + w / 2 - 10} y={y + h * 0.34} width={20} height={3.4} rx={1.7} fill={WOOD} opacity={0.7} />
           <rect x={x + w / 2 - 10} y={y + h * 0.64} width={20} height={3.4} rx={1.7} fill={WOOD} opacity={0.7} />
           <rect x={x + w / 2 - 10} y={y + h * 0.86} width={20} height={3.4} rx={1.7} fill={WOOD} opacity={0.7} />
@@ -139,44 +139,44 @@ function renderFacility(element: SceneElement, x: number, y: number) {
     case 'chair':
       return (
         <g key={element.id}>
-          <rect x={x + 8} y={y - h * 0.72} width={12} height={h * 0.85} rx={5} fill="#E7DCCB" stroke="#A18E71" strokeWidth={1.5} />
-          <rect x={x} y={y - 8} width={w} height={16} rx={6} fill="#EFE6D7" stroke="#A18E71" strokeWidth={1.5} />
-          <line x1={x + 12} x2={x + 10} y1={y + 8} y2={y + h} stroke="#9F8C6F" strokeWidth={2.4} strokeLinecap="round" />
-          <line x1={x + w - 12} x2={x + w - 10} y1={y + 8} y2={y + h} stroke="#9F8C6F" strokeWidth={2.4} strokeLinecap="round" />
-          <line x1={x + 14} x2={x + w - 14} y1={y + h * 0.62} y2={y + h * 0.62} stroke="#BBA98D" strokeWidth={1.2} />
+          <rect x={x + 8} y={y - h * 0.72} width={12} height={h * 0.85} rx={5} fill="#e3ecfa" stroke="#8ca3c8" strokeWidth={1.5} />
+          <rect x={x} y={y - 8} width={w} height={16} rx={6} fill="#eaf1fc" stroke="#8ca3c8" strokeWidth={1.5} />
+          <line x1={x + 12} x2={x + 10} y1={y + 8} y2={y + h} stroke="#7f97be" strokeWidth={2.4} strokeLinecap="round" />
+          <line x1={x + w - 12} x2={x + w - 10} y1={y + 8} y2={y + h} stroke="#7f97be" strokeWidth={2.4} strokeLinecap="round" />
+          <line x1={x + 14} x2={x + w - 14} y1={y + h * 0.62} y2={y + h * 0.62} stroke="#a6b9d6" strokeWidth={1.2} />
         </g>
       );
     case 'sink':
       return (
         <g key={element.id}>
-          <rect x={x} y={y + 16} width={w} height={h - 16} rx={7} fill="#EEF3F1" stroke={STROKE} strokeWidth={1.6} />
-          <rect x={x} y={y} width={w} height={18} rx={6} fill="#F9FBFA" stroke={STROKE} strokeWidth={1.6} />
-          <ellipse cx={x + w / 2} cy={y + 11} rx={w * 0.3} ry={5.5} fill="#E4EFEC" stroke="#9CB9B3" strokeWidth={1.1} />
+          <rect x={x} y={y + 16} width={w} height={h - 16} rx={7} fill="#eef4fd" stroke={STROKE} strokeWidth={1.6} />
+          <rect x={x} y={y} width={w} height={18} rx={6} fill="#f9fbff" stroke={STROKE} strokeWidth={1.6} />
+          <ellipse cx={x + w / 2} cy={y + 11} rx={w * 0.3} ry={5.5} fill="#e4edfc" stroke="#9ab6e0" strokeWidth={1.1} />
           <path
             d={`M${x + w / 2} ${y - 3} v-13 c0 -5 14 -5 14 2 v7`}
             fill="none"
-            stroke="#6E928A"
+            stroke="#6e90c8"
             strokeWidth={2.2}
             strokeLinecap="round"
           />
-          <line x1={x + 22} x2={x + w - 22} y1={y + 16 + (h - 16) * 0.5} y2={y + 16 + (h - 16) * 0.5} stroke="#C9D8D4" strokeWidth={1.1} />
-          <rect x={x + w / 2 - 9} y={y + 16 + (h - 16) * 0.72} width={18} height={3.2} rx={1.6} fill="#7E9E97" opacity={0.65} />
+          <line x1={x + 22} x2={x + w - 22} y1={y + 16 + (h - 16) * 0.5} y2={y + 16 + (h - 16) * 0.5} stroke="#c5d5ec" strokeWidth={1.1} />
+          <rect x={x + w / 2 - 9} y={y + 16 + (h - 16) * 0.72} width={18} height={3.2} rx={1.6} fill="#7c9bd0" opacity={0.65} />
         </g>
       );
     case 'toilet':
       return (
         <g key={element.id}>
-          <rect x={x + w * 0.16} y={y - 4} width={w * 0.68} height={h * 0.34} rx={8} fill="#EFF5F3" stroke={STROKE} strokeWidth={1.7} />
-          <line x1={x + w * 0.28} x2={x + w * 0.72} y1={y + h * 0.12} y2={y + h * 0.12} stroke="#BDD1CC" strokeWidth={1.2} />
-          <circle cx={x + w * 0.5} cy={y + h * 0.22} r={3} fill="#A9C3BD" />
+          <rect x={x + w * 0.16} y={y - 4} width={w * 0.68} height={h * 0.34} rx={8} fill="#eef4fe" stroke={STROKE} strokeWidth={1.7} />
+          <line x1={x + w * 0.28} x2={x + w * 0.72} y1={y + h * 0.12} y2={y + h * 0.12} stroke="#bad0ee" strokeWidth={1.2} />
+          <circle cx={x + w * 0.5} cy={y + h * 0.22} r={3} fill="#a9c2e6" />
           <path
             d={`M${x + w * 0.14} ${y + h * 0.36} h${w * 0.72} v${h * 0.22} c0 ${h * 0.2} -${w * 0.15} ${h * 0.26} -${w * 0.36} ${h * 0.26} c-${w * 0.21} 0 -${w * 0.36} -${h * 0.06} -${w * 0.36} -${h * 0.26} Z`}
-            fill="#F4F9F7"
+            fill="#f4f8fe"
             stroke={STROKE}
             strokeWidth={1.8}
           />
-          <ellipse cx={x + w * 0.5} cy={y + h * 0.41} rx={w * 0.32} ry={h * 0.085} fill="#E5F0ED" stroke="#9AB7B1" strokeWidth={1.2} />
-          <rect x={x + w * 0.36} y={y + h * 0.8} width={w * 0.28} height={h * 0.14} rx={4} fill="#E1ECE9" stroke={STROKE} strokeWidth={1.4} />
+          <ellipse cx={x + w * 0.5} cy={y + h * 0.41} rx={w * 0.32} ry={h * 0.085} fill="#e4eefc" stroke="#98b5df" strokeWidth={1.2} />
+          <rect x={x + w * 0.36} y={y + h * 0.8} width={w * 0.28} height={h * 0.14} rx={4} fill="#dfebfa" stroke={STROKE} strokeWidth={1.4} />
         </g>
       );
     case 'walker':
@@ -184,24 +184,24 @@ function renderFacility(element: SceneElement, x: number, y: number) {
         <g key={element.id}>
           <path
             d={`M${x + 9} ${y + 4} H${x + 29} L${x + 17} ${y + h - 16} H${x + 4} Z`}
-            fill="rgba(169,107,46,0.08)"
-            stroke="#8C5A2C"
+            fill="rgba(59,130,246,0.08)"
+            stroke="#2f62c4"
             strokeWidth={3.2}
             strokeLinejoin="round"
           />
           <path
             d={`M${x + w - 9} ${y + 4} H${x + w - 29} L${x + w - 17} ${y + h - 16} H${x + w - 4} Z`}
-            fill="rgba(169,107,46,0.08)"
-            stroke="#8C5A2C"
+            fill="rgba(59,130,246,0.08)"
+            stroke="#2f62c4"
             strokeWidth={3.2}
             strokeLinejoin="round"
           />
-          <line x1={x + 17} x2={x + w - 17} y1={y + h * 0.56} y2={y + h * 0.56} stroke="#8C5A2C" strokeWidth={3.2} strokeLinecap="round" />
-          <line x1={x + 8} x2={x + w - 8} y1={y + 6} y2={y + 6} stroke="#A26834" strokeWidth={5} strokeLinecap="round" />
-          <circle cx={x + 6} cy={y + h - 14} r={6.5} fill="#FBFDFC" stroke="#8C5A2C" strokeWidth={2.4} />
-          <circle cx={x + w - 6} cy={y + h - 14} r={6.5} fill="#FBFDFC" stroke="#8C5A2C" strokeWidth={2.4} />
-          <circle cx={x + 18} cy={y + h - 13} r={4.4} fill="#FBFDFC" stroke="#8C5A2C" strokeWidth={1.8} />
-          <circle cx={x + w - 18} cy={y + h - 13} r={4.4} fill="#FBFDFC" stroke="#8C5A2C" strokeWidth={1.8} />
+          <line x1={x + 17} x2={x + w - 17} y1={y + h * 0.56} y2={y + h * 0.56} stroke="#2f62c4" strokeWidth={3.2} strokeLinecap="round" />
+          <line x1={x + 8} x2={x + w - 8} y1={y + 6} y2={y + 6} stroke="#3b74d6" strokeWidth={5} strokeLinecap="round" />
+          <circle cx={x + 6} cy={y + h - 14} r={6.5} fill="#fbfdff" stroke="#2f62c4" strokeWidth={2.4} />
+          <circle cx={x + w - 6} cy={y + h - 14} r={6.5} fill="#fbfdff" stroke="#2f62c4" strokeWidth={2.4} />
+          <circle cx={x + 18} cy={y + h - 13} r={4.4} fill="#fbfdff" stroke="#2f62c4" strokeWidth={1.8} />
+          <circle cx={x + w - 18} cy={y + h - 13} r={4.4} fill="#fbfdff" stroke="#2f62c4" strokeWidth={1.8} />
         </g>
       );
     default:
@@ -260,8 +260,8 @@ function FacilityLabel({
         width={width}
         height={23}
         rx={5}
-        fill={zone ? 'rgba(11,81,74,0.9)' : 'rgba(255,255,255,0.94)'}
-        stroke={zone ? 'rgba(11,81,74,0.9)' : '#C4D5CF'}
+        fill={zone ? 'rgba(29,78,216,0.92)' : 'rgba(255,255,255,0.94)'}
+        stroke={zone ? 'rgba(29,78,216,0.92)' : '#c3d2ea'}
         strokeWidth={1}
       />
       <text
@@ -270,7 +270,7 @@ function FacilityLabel({
         textAnchor="middle"
         fontSize={12}
         fontWeight={600}
-        fill={zone ? '#F7F3E8' : '#3D5752'}
+        fill={zone ? '#f4f8ff' : '#36507d'}
       >
         {text}
       </text>
@@ -325,14 +325,14 @@ export function SceneStage({
       >
         <defs>
           <pattern id="stage-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M40 0H0V40" fill="none" stroke="#DDE9E4" strokeWidth="1" />
+            <path d="M40 0H0V40" fill="none" stroke="#dce7f5" strokeWidth="1" />
           </pattern>
         </defs>
-        <rect width={1000} height={620} fill="#F6F9F7" />
+        <rect width={1000} height={620} fill="#f5f8fd" />
         <rect width={1000} height={620} fill="url(#stage-grid)" opacity={0.72} />
-        <rect y={530} width={1000} height={90} fill="#ECF3F0" />
-        <line x1={0} y1={530} x2={1000} y2={530} stroke="#C3D6D0" strokeWidth={1.4} />
-        <rect x={14} y={14} width={972} height={592} rx={18} fill="none" stroke="#D9E6E1" strokeWidth={1.2} />
+        <rect y={530} width={1000} height={90} fill="#ebf2fc" />
+        <line x1={0} y1={530} x2={1000} y2={530} stroke="#c4d4ec" strokeWidth={1.4} />
+        <rect x={14} y={14} width={972} height={592} rx={18} fill="none" stroke="#d8e4f4" strokeWidth={1.2} />
 
         {showScene ? (
           <g className="facility-layer">
@@ -374,7 +374,7 @@ export function SceneStage({
 
         {showAnnotations && evidenceFinding ? (
           <g className="stage__evidence-layer" pointerEvents="none">
-            <rect x={5} y={5} width={990} height={610} rx={16} fill="rgba(179,58,50,0.035)" stroke="#B33A32" strokeWidth={2} strokeDasharray="10 7" />
+            <rect x={5} y={5} width={990} height={610} rx={16} fill="rgba(180,35,24,0.04)" stroke="#b42318" strokeWidth={2} strokeDasharray="10 7" />
           </g>
         ) : null}
       </svg>

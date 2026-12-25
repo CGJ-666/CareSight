@@ -41,11 +41,11 @@ export function buildReportConclusions(snapshot: LedgerSnapshot): string[] {
     conclusions.push('本期暂无已确认的整改事项；待核查线索应尽快完成核查定性。');
   } else if (metrics.rectification.closed === metrics.rectificationTotal) {
     conclusions.push(
-      `已确认需整改 ${metrics.rectificationTotal} 条，均已整改销号，整改销号率 ${formatPercent(metrics.rectifyRate)}。`,
+      `已确认需整改 ${metrics.rectificationTotal} 条，均已完成整改，整改完成率 ${formatPercent(metrics.rectifyRate)}。`,
     );
   } else {
     conclusions.push(
-      `已确认需整改 ${metrics.rectificationTotal} 条，已销号 ${metrics.rectification.closed} 条，整改销号率 ${formatPercent(metrics.rectifyRate)}；仍有 ${metrics.rectification.pending + metrics.rectification.in_progress} 条待整改或整改中。`,
+      `已确认需整改 ${metrics.rectificationTotal} 条，已整改 ${metrics.rectification.closed} 条，整改完成率 ${formatPercent(metrics.rectifyRate)}；仍有 ${metrics.rectification.pending + metrics.rectification.in_progress} 条待整改或整改中。`,
     );
   }
   const ranked = rows
@@ -79,5 +79,5 @@ export function institutionNameOf(institutionId: string): string {
 }
 
 export function describeRectification(rectification: RectificationCounts): string {
-  return `待整改 ${rectification.pending} · 整改中 ${rectification.in_progress} · 已销号 ${rectification.closed}`;
+  return `待整改 ${rectification.pending} · 整改中 ${rectification.in_progress} · 已整改 ${rectification.closed}`;
 }

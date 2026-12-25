@@ -53,9 +53,9 @@ export function ReportSheet({ report }: { report: ReportSnapshot }) {
           <em>待核查 {metrics.pendingReview} 条</em>
         </div>
         <div>
-          <span>整改销号率</span>
+          <span>整改完成率</span>
           <strong>{formatPercent(metrics.rectifyRate)}</strong>
-          <em>已销号 {metrics.rectification.closed} / 已确认 {metrics.rectificationTotal} 条</em>
+          <em>已整改 {metrics.rectification.closed} / 已确认 {metrics.rectificationTotal} 条</em>
         </div>
       </section>
 
@@ -79,8 +79,8 @@ export function ReportSheet({ report }: { report: ReportSnapshot }) {
                 <th>待核查</th>
                 <th>待整改</th>
                 <th>整改中</th>
-                <th>已销号</th>
-                <th>销号率</th>
+                <th>已整改</th>
+                <th>整改率</th>
                 <th>整改状态</th>
               </tr>
             </thead>
@@ -158,8 +158,8 @@ export function ReportSheet({ report }: { report: ReportSnapshot }) {
             <div><dt>待核查线索</dt><dd>{metrics.pendingReview} 条</dd></div>
             <div><dt>已确认需整改</dt><dd>{metrics.rectificationTotal} 条</dd></div>
             <div><dt>待整改 / 整改中</dt><dd>{metrics.rectification.pending} / {metrics.rectification.in_progress} 条</dd></div>
-            <div><dt>已整改销号</dt><dd>{metrics.rectification.closed} 条</dd></div>
-            <div><dt>整改销号率</dt><dd>{formatPercent(metrics.rectifyRate)}</dd></div>
+            <div><dt>已整改</dt><dd>{metrics.rectification.closed} 条</dd></div>
+            <div><dt>整改完成率</dt><dd>{formatPercent(metrics.rectifyRate)}</dd></div>
           </dl>
         </div>
       </section>
@@ -177,7 +177,7 @@ export function ReportSheet({ report }: { report: ReportSnapshot }) {
 
       <footer className="report-foot">
         <p>
-          口径说明：有效达标状态由尚未排除的线索决定；已确认整改并销号不改变事实认定；实际服务时长与骨架回放片段时长分别记录。本报表数据来源于“长护智眼”平台内置演示数据，仅用于系统功能演示。
+          口径说明：有效达标状态由尚未排除的线索决定；线索确认与整改完成不改变原始事实认定；实际服务时长与骨架回放片段时长分别记录。本报表数据来源于“长护智眼”平台内置演示数据，仅用于系统功能演示。
         </p>
         <div className="report-sign">
           <span>制表：医保监管员</span>

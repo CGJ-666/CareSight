@@ -21,10 +21,7 @@ import {
   REVIEW_LABEL,
   SERVICE_MAP,
 } from '@/domain/catalog';
-import {
-  addSecondsToDateTime,
-  formatCount,
-} from '@/domain/format';
+import { addSecondsToDateTime } from '@/domain/format';
 import { countCluesByType } from '@/domain/ledger';
 import { useRegulation } from '@/state/RegulationStore';
 import type {
@@ -43,9 +40,9 @@ import {
   ClueTypeBadge,
   RectifyBadge,
   ReviewBadge,
-  SeverityBadge,
 } from '@/components/ui/StatusBadge';
 import { ClueEvidenceCard } from '@/components/player/ClueEvidenceCard';
+import { Pagination, useListPagination } from '@/components/ui/Pagination';
 
 type RectifyFilter = '' | RectifyStatus | 'none';
 
@@ -72,12 +69,11 @@ const EMPTY_FILTERS: ClueFilters = {
 const TYPE_CARDS: Array<{
   type: ClueType;
   icon: typeof CircleSlash2;
-  caption: string;
 }> = [
-  { type: 'no_service', icon: CircleSlash2, caption: '全片无可识别服务动作' },
-  { type: 'short_duration', icon: TimerOff, caption: '实际时长低于规则要求' },
-  { type: 'missing_action', icon: ListX, caption: '约定动作未形成有效记录' },
-  { type: 'suspected_posing', icon: EyeOff, caption: '有效覆盖不足或空档超限' },
+  { type: 'no_service', icon: CircleSlash2 },
+  { type: 'short_duration', icon: TimerOff },
+  { type: 'missing_action', icon: ListX },
+  { type: 'suspected_posing', icon: EyeOff },
 ];
 
 function clueHref(finding: EffectiveFinding): string {
@@ -94,10 +90,10 @@ export default function CluesPage() {
     keyword: searchParams.get('keyword') ?? '',
   }));
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const clipFilter = searchParams.get('clip') ?? '';
 
   const clipMap = useMemo(() => new Map(clips.map((clip) => [clip.id, clip])), [clips]);
   const activeCounts = useMemo(() => countCluesByType(effectiveFindings), [effectiveFindings]);
-  const activeTotal = effectiveFindings.filter((finding) => finding.review !== 'dismissed').length;
 
   const dateInvalid = Boolean(filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo);
   const hasFilters =
@@ -107,7 +103,8 @@ export default function CluesPage() {
     filters.rectify !== '' ||
     filters.dateFrom !== '' ||
     filters.dateTo !== '' ||
-    filters.keyword.trim() !== '';
+    filters.keyword.trim() !== '' ||
+    clipFilter !== '';
 
   const filtered = useMemo(() => {
     if (dateInvalid) return [];
@@ -116,6 +113,7 @@ export default function CluesPage() {
       .filter((finding) => {
         const clip = clipMap.get(finding.clipId);
         if (!clip) return false;
+        if (clipFilter && finding.clipId !== clipFilter) return false;
         if (filters.type && finding.type !== filters.type) return false;
         if (filters.institutionId && clip.institutionId !== filters.institutionId) return false;
         if (filters.review && finding.review !== filters.review) return false;
@@ -129,7 +127,7 @@ export default function CluesPage() {
         if (filters.dateTo && date > filters.dateTo) return false;
         if (keyword) {
           const elderName = ELDER_MAP[clip.elderId]?.name ?? '';
-          if (!finding.id.toLowerCase().includes(keyword) && !elderName.toLowerCase().includes(keyword)) {
+          if (finding.id !== keyword && !elderName.toLowerCase().includes(keyword)) {
             return false;
           }
         }
@@ -142,7 +140,15 @@ export default function CluesPage() {
         if (a.focusSec !== b.focusSec) return a.focusSec - b.focusSec;
         return CLUE_TYPE_ORDER.indexOf(a.type) - CLUE_TYPE_ORDER.indexOf(b.type);
       });
-  }, [effectiveFindings, clipMap, filters, dateInvalid]);
+  }, [effectiveFindings, clipMap, filters, dateInvalid, clipFilter]);
+
+  const {
+    page,
+    pageSize,
+    setPage,
+    setPageSize,
+    pageItems,
+  } = useListPagination(filtered, [filters, dateInvalid, clipFilter]);
 
   const selectedFinding = selectedId
     ? effectiveFindings.find((finding) => finding.id === selectedId) ?? null
@@ -157,27 +163,17 @@ export default function CluesPage() {
 
   const resetFilters = () => {
     setFilters(EMPTY_FILTERS);
-    if (searchParams.has('keyword')) {
+    if (searchParams.has('keyword') || searchParams.has('clip')) {
       const next = new URLSearchParams(searchParams);
       next.delete('keyword');
+      next.delete('clip');
       setSearchParams(next, { replace: true });
     }
   };
 
   return (
     <>
-      <PageHeader
-        eyebrow="疑点线索 · 规则驱动识别"
-        title="疑点线索"
-        description="规则引擎自动比对动作序列、服务时长与有效动作覆盖，线索证据可按秒回溯到骨架回放并完成核查、整改与销号。"
-        meta={
-          <>
-            <span className="meta-chip">线索总数 {formatCount(effectiveFindings.length)} 条</span>
-            <span className="meta-chip">未排除 {formatCount(activeTotal)} 条</span>
-            <span className="meta-chip">已排除 {formatCount(effectiveFindings.length - activeTotal)} 条</span>
-          </>
-        }
-      />
+      <PageHeader eyebrow="长护智眼" title="疑点线索" />
 
       <div className="clue-stats" role="group" aria-label="按疑点类型筛选">
         {TYPE_CARDS.map((card) => {
@@ -197,7 +193,6 @@ export default function CluesPage() {
               </span>
               <span className="clue-stat__main">
                 <span className="clue-stat__label">{CLUE_TYPE_LABEL[card.type]}</span>
-                <span className="clue-stat__caption">{card.caption}</span>
               </span>
               <span className="clue-stat__value">
                 <strong>{count}</strong>
@@ -322,7 +317,7 @@ export default function CluesPage() {
         </div>
         <div className="clue-filter-foot">
           <span>
-            {hasFilters ? `筛选命中 ${filtered.length} 条线索` : `当前展示全部 ${effectiveFindings.length} 条线索`}
+            {hasFilters ? `筛选命中 ${filtered.length} 条线索` : `当前共 ${effectiveFindings.length} 条线索`}
           </span>
           {hasFilters ? (
             <Button variant="ghost" size="sm" icon={<RotateCcw size={14} />} onClick={resetFilters}>
@@ -337,11 +332,6 @@ export default function CluesPage() {
           <EmptyState
             icon={<FilterX size={26} />}
             title={dateInvalid ? '日期范围有误' : '没有符合条件的线索'}
-            description={
-              dateInvalid
-                ? '开始日期晚于结束日期，请调整时间范围后再查看。'
-                : '当前筛选组合下没有匹配的疑点线索，可尝试放宽核查、整改状态或清空关键词。'
-            }
             action={
               <Button variant="primary" onClick={resetFilters}>
                 清空筛选
@@ -349,23 +339,24 @@ export default function CluesPage() {
             }
           />
         ) : (
-          <div className="table-wrap">
-            <table className="data-table clue-table">
-              <thead>
-                <tr>
-                  <th>线索编号</th>
-                  <th>疑点类型与风险</th>
-                  <th>机构 / 护理员 / 服务对象</th>
-                  <th>服务项目</th>
-                  <th>发生时间</th>
-                  <th>证据摘要</th>
-                  <th>核查状态</th>
-                  <th>整改状态</th>
-                  <th className="actions-col">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((finding) => {
+          <>
+            <div className="table-wrap">
+              <table className="data-table clue-table">
+                <thead>
+                  <tr>
+                    <th>线索编号</th>
+                    <th>疑点类型</th>
+                    <th>机构 / 护理员 / 服务对象</th>
+                    <th>服务项目</th>
+                    <th>发生时间</th>
+                    <th>证据摘要</th>
+                    <th>核查状态</th>
+                    <th>整改状态</th>
+                    <th className="actions-col">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((finding) => {
                   const clip = clipMap.get(finding.clipId);
                   if (!clip) return null;
                   return (
@@ -374,7 +365,6 @@ export default function CluesPage() {
                       <td>
                         <div className="clue-type-stack">
                           <ClueTypeBadge type={finding.type} />
-                          <SeverityBadge severity={finding.severity} />
                         </div>
                       </td>
                       <td>
@@ -385,7 +375,6 @@ export default function CluesPage() {
                       </td>
                       <td>
                         <div className="cell-text">{SERVICE_MAP[clip.serviceId]?.name}</div>
-                        <div className="cell-sub mono">{clip.id}</div>
                       </td>
                       <td className="nowrap cell-time">
                         {addSecondsToDateTime(clip.serviceStart, finding.focusSec)}
@@ -416,9 +405,18 @@ export default function CluesPage() {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+            <Pagination
+              total={filtered.length}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="条线索"
+            />
+          </>
         )}
       </section>
 
@@ -427,7 +425,6 @@ export default function CluesPage() {
         onClose={() => setSelectedId(null)}
         eyebrow={selectedFinding ? `线索处理 · ${selectedFinding.id}` : '线索处理'}
         title={selectedFinding?.title ?? ''}
-        description={selectedFinding?.ruleClause}
         width={500}
       >
         {selectedFinding && selectedClip ? (
@@ -467,13 +464,6 @@ export default function CluesPage() {
               onSeek={() => navigate(clueHref(selectedFinding))}
               onProcess={(action) => processFinding(selectedFinding.id, action)}
             />
-
-            <div className="clue-drawer__note">
-              <ClueTypeBadge type={selectedFinding.type} />
-              <p>
-                排除线索后，该疑点不再计入有效达标状态；确认、整改与销号记录会保留在监管台账和明细清单中。
-              </p>
-            </div>
           </div>
         ) : null}
       </Drawer>

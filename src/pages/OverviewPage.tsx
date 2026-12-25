@@ -10,22 +10,23 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  CAREGIVER_MAP,
   ELDER_MAP,
   INSTITUTION_MAP,
   SERVICE_MAP,
 } from '@/domain/catalog';
 import {
   buildLedgerSnapshot,
+  comparePeriodMetrics,
   rankInstitutionRows,
   recentPendingClues,
 } from '@/domain/ledger';
-import { formatCount, formatPercent } from '@/domain/format';
+import { addDays, formatCount, formatPercent } from '@/domain/format';
 import { resolvePeriod } from '@/domain/query';
 import { useRegulation } from '@/state/RegulationStore';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ClueTypeBadge } from '@/components/ui/StatusBadge';
+import { MetricDelta } from '@/components/ui/MetricDelta';
 import { TrendChart } from '@/components/charts/TrendChart';
 import { DonutChart } from '@/components/charts/DonutChart';
 import { BarList } from '@/components/charts/BarList';
@@ -40,6 +41,16 @@ export default function OverviewPage() {
     [clips, effectiveFindings],
   );
   const ranking = useMemo(() => rankInstitutionRows(snapshot.rows), [snapshot.rows]);
+  const momentum = useMemo(
+    () =>
+      comparePeriodMetrics(
+        clips,
+        effectiveFindings,
+        addDays(OVERVIEW_PERIOD.to, -6),
+        OVERVIEW_PERIOD.to,
+      ),
+    [clips, effectiveFindings],
+  );
   const recent = useMemo(() => recentPendingClues(effectiveFindings, clips, 5), [effectiveFindings, clips]);
   const clipMap = useMemo(() => new Map(clips.map((clip) => [clip.id, clip])), [clips]);
   const metrics = snapshot.metrics;
@@ -47,16 +58,9 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader
-        eyebrow="监管总览 · 长护智眼"
-        title="长护险服务过程监管态势"
-        description="以脱敏火柴人骨架回放还原服务过程，规则引擎持续比对动作序列与服务时长，形成“发现—核查—整改—归档”的监管闭环。"
-        meta={
-          <>
-            <span className="meta-chip">统计周期 近 30 天</span>
-            <span className="meta-chip">{OVERVIEW_PERIOD.rangeLabel}</span>
-            <span className="meta-chip meta-chip--soft">{snapshot.rows.length} 家机构纳入监管</span>
-          </>
-        }
+        eyebrow="长护智眼"
+        title="监管总览"
+        meta={<span className="meta-chip">近 30 天 · {OVERVIEW_PERIOD.rangeLabel}</span>}
         actions={
           <div className="overview-actions">
             <Link to="/replay" className="btn btn--primary">
@@ -82,8 +86,16 @@ export default function OverviewPage() {
             <small>条</small>
           </div>
           <div className="kpi-card__note">
-            {snapshot.rows.length} 家机构纳入监管 · 覆盖 {new Set(snapshot.clipIds.map((id) => clipMap.get(id)?.serviceId)).size} 类服务项目
+            {snapshot.rows.length} 家机构 · {new Set(snapshot.clipIds.map((id) => clipMap.get(id)?.serviceId)).size} 类服务项目
           </div>
+          <MetricDelta
+            label="近 7 天环比"
+            kind="count"
+            current={momentum.current.clipCount}
+            previous={momentum.previous.clipCount}
+            positiveIsGood={null}
+            title={`对比区间 ${momentum.previousFrom} 至 ${momentum.previousTo}`}
+          />
           <div className="kpi-card__rule" aria-hidden="true" />
         </article>
 
@@ -98,6 +110,13 @@ export default function OverviewPage() {
           <div className="kpi-card__note">
             合规 {metrics.compliantCount} 条 · 存疑 {metrics.suspectCount} 条 · 不合规 {metrics.violationCount} 条
           </div>
+          <MetricDelta
+            label="近 7 天环比"
+            kind="rate"
+            current={momentum.current.complianceRate}
+            previous={momentum.previous.complianceRate}
+            title={`对比区间 ${momentum.previousFrom} 至 ${momentum.previousTo}`}
+          />
           <div className="kpi-card__rule" aria-hidden="true" />
         </article>
 
@@ -113,20 +132,35 @@ export default function OverviewPage() {
           <div className="kpi-card__note">
             未排除疑点共 {metrics.activeClueCount} 条 · 已确认需整改 {metrics.rectificationTotal} 条
           </div>
+          <MetricDelta
+            label="近 7 天环比"
+            kind="count"
+            current={momentum.current.pendingReview}
+            previous={momentum.previous.pendingReview}
+            positiveIsGood={false}
+            title={`对比区间 ${momentum.previousFrom} 至 ${momentum.previousTo}`}
+          />
           <div className="kpi-card__rule" aria-hidden="true" />
         </article>
 
         <article className="kpi-card kpi-card--slate">
           <div className="kpi-card__head">
-            <span className="kpi-card__label">整改销号率</span>
+            <span className="kpi-card__label">整改完成率</span>
             <span className="kpi-card__icon" aria-hidden="true"><ClipboardCheck size={19} /></span>
           </div>
           <div className="kpi-card__value">
             {formatPercent(metrics.rectifyRate)}
           </div>
           <div className="kpi-card__note">
-            已销号 {metrics.rectification.closed} 条 / 已确认需整改 {metrics.rectificationTotal} 条
+            已整改 {metrics.rectification.closed} 条 / 已确认需整改 {metrics.rectificationTotal} 条
           </div>
+          <MetricDelta
+            label="近 7 天环比"
+            kind="rate"
+            current={momentum.current.rectifyRate}
+            previous={momentum.previous.rectifyRate}
+            title={`对比区间 ${momentum.previousFrom} 至 ${momentum.previousTo}`}
+          />
           <div className="kpi-card__rule" aria-hidden="true" />
         </article>
       </section>
@@ -134,22 +168,14 @@ export default function OverviewPage() {
       <div className="overview-analytics">
         <section className="card chart-card">
           <div className="card-head">
-            <div>
-              <h2 className="card-title">服务量与合规走势</h2>
-              <p className="card-subtitle">近 30 天按 7 个时间段聚合，条形表示服务片段数，折线表示当前有效达标率。</p>
-            </div>
-            <span className="card-head__tag">趋势分析</span>
+            <h2 className="card-title">服务量与合规走势</h2>
           </div>
           <TrendChart data={snapshot.trend} />
         </section>
 
         <section className="card chart-card">
           <div className="card-head">
-            <div>
-              <h2 className="card-title">疑点类型分布</h2>
-              <p className="card-subtitle">仅统计尚未排除的有效疑点，已排除线索不计入。</p>
-            </div>
-            <span className="card-head__tag card-head__tag--amber">有效 {metrics.activeClueCount} 条</span>
+            <h2 className="card-title">疑点类型分布</h2>
           </div>
           <DonutChart items={snapshot.distribution} />
         </section>
@@ -158,11 +184,8 @@ export default function OverviewPage() {
       <div className="overview-lower">
         <section className="card ranking-card">
           <div className="card-head">
-            <div>
-              <h2 className="card-title">机构合规率排行</h2>
-              <p className="card-subtitle">按有效达标率由高到低排列，便于快速识别需要重点关注的机构。</p>
-            </div>
-            <Link to="/ledger" className="text-link">
+            <h2 className="card-title">机构合规率排行</h2>
+            <Link to="/ledger?period=30d" className="text-link">
               查看监管台账 <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
           </div>
@@ -171,21 +194,13 @@ export default function OverviewPage() {
 
         <section className="card pending-card">
           <div className="card-head">
-            <div>
-              <h2 className="card-title">最近待核查线索</h2>
-              <p className="card-subtitle">按服务时间倒序展示，点击即可定位到回放中的证据时刻。</p>
-            </div>
+            <h2 className="card-title">最近待核查线索</h2>
             <Link to="/clues" className="text-link">
               全部线索 <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
           </div>
           {recent.length === 0 ? (
-            <EmptyState
-              compact
-              icon={<ShieldCheck size={24} />}
-              title="待核查线索已清零"
-              description="当前周期内所有线索均已完成核查定性。"
-            />
+            <EmptyState compact icon={<ShieldCheck size={24} />} title="待核查线索已清零" />
           ) : (
             <ul className="recent-clues">
               {recent.map((finding) => {
@@ -202,7 +217,7 @@ export default function OverviewPage() {
                         </div>
                         <div className="recent-clue__title">{finding.title}</div>
                         <div className="recent-clue__meta">
-                          {INSTITUTION_MAP[clip.institutionId]?.shortName} · 服务对象 {ELDER_MAP[clip.elderId]?.name} · 护理员 {CAREGIVER_MAP[clip.caregiverId]?.name} · {SERVICE_MAP[clip.serviceId]?.shortName}
+                          {INSTITUTION_MAP[clip.institutionId]?.shortName} · {ELDER_MAP[clip.elderId]?.name} · {SERVICE_MAP[clip.serviceId]?.shortName}
                         </div>
                       </div>
                       <span className="recent-clue__go" aria-hidden="true">

@@ -18,6 +18,7 @@ import {
 import {
   buildInstitutionRows,
   buildLedgerSnapshot,
+  comparePeriodMetrics,
   computeMetrics,
   countCluesByType,
   recentPendingClues,
@@ -144,6 +145,20 @@ describe('监管台账口径对账', () => {
     expect(rows.reduce((sum, row) => sum + row.clipCount, 0)).toBe(metrics.clipCount);
     expect(rows.every((row) => row.clipCount > 0)).toBe(true);
   });
+
+  it('环比按等长且紧邻的上一周期计算，口径与台账一致', () => {
+    const comparison = comparePeriodMetrics(SEED_CLIPS, effective, '2026-12-19', '2026-12-25');
+    expect(comparison.previousFrom).toBe('2026-12-12');
+    expect(comparison.previousTo).toBe('2026-12-18');
+    expect(comparison.current.clipCount).toBe(14);
+    const previousPeriod = resolvePeriod({
+      preset: 'custom',
+      from: comparison.previousFrom,
+      to: comparison.previousTo,
+    });
+    expect(comparison.previous).toEqual(buildLedgerSnapshot(SEED_CLIPS, effective, previousPeriod).metrics);
+    expect(comparison.previous.clipCount).toBeGreaterThan(0);
+  });
 });
 
 describe('明细清单 CSV 导出', () => {
@@ -184,7 +199,7 @@ describe('明细清单 CSV 导出', () => {
     expect(noServiceRow![7]).toBe('不合规');
     expect(noServiceRow![13]).toContain('待核查');
 
-    const dismissedOrClosed = rows.some((item) => String(item[13]).includes('已销号'));
+    const dismissedOrClosed = rows.some((item) => String(item[13]).includes('已整改'));
     expect(dismissedOrClosed).toBe(true);
   });
 

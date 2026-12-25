@@ -50,7 +50,7 @@ export function PlayerControls({
             {formatClockPrecise(currentTime)} <i>/</i> {formatClockPrecise(duration)}
           </span>
           <span className="player-controls__frame">
-            第 {String(frameIndex + 1).padStart(3, '0')} / {String(frameCount).padStart(3, '0')} 帧 · 5 fps
+            第 {String(frameIndex + 1).padStart(3, '0')} / {String(frameCount).padStart(3, '0')} 帧
           </span>
         </div>
       </div>
@@ -99,10 +99,6 @@ export function PlayerControls({
               {item}×
             </button>
           ))}
-        </div>
-
-        <div className="player-controls__hint" aria-hidden="true">
-          空格 播放 <span>·</span> ← → 逐帧
         </div>
       </div>
     </div>

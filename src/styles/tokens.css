@@ -1,46 +1,46 @@
 :root {
-  /* 色彩：雾白底、深松绿、暖金、克制的状态色 */
-  --bg: #f2f6f4;
-  --bg-deep: #e9f1ee;
+  /* 色彩：雾白底、政务蓝、天蓝点缀，统一蓝白体系 */
+  --bg: #f2f5fb;
+  --bg-deep: #e8eef8;
   --surface: #ffffff;
-  --surface-soft: #f7faf9;
-  --surface-warm: #fbf9f5;
-  --ink: #172825;
-  --ink-soft: #364e49;
-  --muted: #63756f;
-  --faint: #8d9d98;
-  --line: #dce6e1;
-  --line-soft: #e8efec;
-  --line-strong: #c4d5cf;
+  --surface-soft: #f6f9fe;
+  --surface-warm: #f7faff;
+  --ink: #15233d;
+  --ink-soft: #33476a;
+  --muted: #65758f;
+  --faint: #94a2b9;
+  --line: #dbe4f2;
+  --line-soft: #e9eff8;
+  --line-strong: #c3d1e6;
 
-  --primary: #0b514a;
-  --primary-deep: #093f3a;
-  --primary-bright: #147367;
-  --primary-soft: #ddece8;
-  --primary-mist: #edf5f2;
-  --sidebar: #0b3834;
-  --sidebar-soft: #124742;
-  --sidebar-line: rgba(225, 238, 233, 0.13);
-  --cream: #f4f0e6;
-  --gold: #b98a45;
-  --gold-deep: #91682f;
-  --gold-soft: #f5ead8;
+  --primary: #1d4ed8;
+  --primary-deep: #1a40b5;
+  --primary-bright: #2563eb;
+  --primary-soft: #dfe8ff;
+  --primary-mist: #eef4ff;
+  --sidebar: #0d2a5e;
+  --sidebar-soft: #153a7c;
+  --sidebar-line: rgba(219, 234, 254, 0.16);
+  --cream: #ecf3ff;
+  --gold: #60a5fa;
+  --gold-deep: #2563eb;
+  --gold-soft: #e8f1ff;
 
-  --success: #1b7a62;
-  --success-bg: #e4f2ed;
-  --warning: #a15c11;
-  --warning-bg: #faedd9;
-  --danger: #b33a32;
-  --danger-bg: #f9e7e3;
-  --info: #2c6478;
-  --info-bg: #e4eff3;
-  --muted-bg: #edf2f0;
-  --gold-bg: #f6eddf;
+  --success: #15803d;
+  --success-bg: #e8f5ee;
+  --warning: #b45309;
+  --warning-bg: #fef3d8;
+  --danger: #b42318;
+  --danger-bg: #fdf3f3;
+  --info: #4a7fe0;
+  --info-bg: #e9f1ff;
+  --muted-bg: #edf2fa;
+  --gold-bg: #e8f1ff;
 
-  --chart-bar: #8fbfb5;
-  --chart-line: #b98a45;
-  --chart-grid: #e2ebe7;
-  --chart-track: #edf3f1;
+  --chart-bar: #8fb3f2;
+  --chart-line: #2563eb;
+  --chart-grid: #e1e9f5;
+  --chart-track: #ecf2fa;
 
   --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, "SimSun", serif;
   --font-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
@@ -49,8 +49,8 @@
   --radius: 14px;
   --radius-md: 10px;
   --radius-sm: 7px;
-  --shadow-card: 0 1px 2px rgba(17, 48, 43, 0.035), 0 10px 26px -22px rgba(17, 48, 43, 0.25);
-  --shadow-float: 0 24px 60px -24px rgba(9, 39, 35, 0.35);
+  --shadow-card: 0 1px 2px rgba(17, 38, 82, 0.035), 0 10px 26px -22px rgba(17, 38, 82, 0.25);
+  --shadow-float: 0 24px 60px -24px rgba(10, 28, 66, 0.35);
 
   --sidebar-w: 236px;
   --content-max: 1420px;

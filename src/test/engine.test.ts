@@ -47,7 +47,7 @@ describe('规则引擎：四类疑点', () => {
     expect(findings[0].severity).toBe('high');
     expect(findings[0].evidenceStart).toBe(0);
     expect(findings[0].evidenceEnd).toBe(20);
-    expect(findings[0].id).toBe('CL-T-001-NS');
+    expect(findings[0].id).toBe('0');
   });
 
   it('动作总时长不足 1.5 秒仍按未服务处理', () => {
@@ -79,7 +79,7 @@ describe('规则引擎：四类疑点', () => {
     expect(coreMissing.findings).toHaveLength(1);
     expect(coreMissing.findings[0].type).toBe('missing_action');
     expect(coreMissing.findings[0].severity).toBe('high');
-    expect(coreMissing.findings[0].id).toBe('CL-T-001-MA-feeding_assist');
+    expect(coreMissing.findings[0].id).toBe('0');
 
     const nonCoreMissing = findingsOf([
       { action: 'feeding_assist', label: '辅助进食', start: 0, end: 18 },
@@ -87,7 +87,7 @@ describe('规则引擎：四类疑点', () => {
     expect(nonCoreMissing.findings).toHaveLength(1);
     expect(nonCoreMissing.findings[0].type).toBe('missing_action');
     expect(nonCoreMissing.findings[0].severity).toBe('medium');
-    expect(nonCoreMissing.findings[0].id).toBe('CL-T-001-MA-sit_prepare');
+    expect(nonCoreMissing.findings[0].id).toBe('0');
   });
 
   it('有效动作占比恰好等于下限、空档恰好等于上限时不触发摆拍', () => {
@@ -115,7 +115,7 @@ describe('规则引擎：四类疑点', () => {
     expect(findings[0].evidenceStart).toBe(6);
     expect(findings[0].evidenceEnd).toBe(20);
     expect(findings[0].focusSec).toBe(6);
-    expect(findings[0].id).toBe('CL-T-001-SP');
+    expect(findings[0].id).toBe('0');
   });
 
   it('占比低于下限一半时升为高风险摆拍', () => {
@@ -172,7 +172,7 @@ describe('规则引擎：四类疑点', () => {
 describe('处理状态机与有效达标状态', () => {
   const base = detectClipFindings(fixtureClip([], { actualMinutes: 0 }), feedingRule);
 
-  it('合法流转：待核查 → 确认 → 待整改 → 整改中 → 已销号', () => {
+  it('合法流转：待核查 → 确认 → 待整改 → 整改中 → 已整改', () => {
     const confirmed = transitionDisposition(undefined, 'confirm', '2026-12-25 10:00');
     expect(confirmed).toEqual({ review: 'confirmed', rectification: 'pending', updatedAt: '2026-12-25 10:00' });
     expect(availableDispositionActions(undefined)).toEqual(['confirm', 'dismiss']);
@@ -208,7 +208,7 @@ describe('处理状态机与有效达标状态', () => {
     expect(effectiveAfter[0].rectification).toBeUndefined();
   });
 
-  it('确认与销号不改变有效达标状态', () => {
+  it('确认与整改完成不改变有效达标状态', () => {
     const confirmed = transitionDisposition(undefined, 'confirm', '2026-12-25 10:00')!;
     const inProgress = transitionDisposition(confirmed, 'start_rectify', '2026-12-25 10:05')!;
     const closed = transitionDisposition(inProgress, 'close_rectify', '2026-12-25 10:10')!;
@@ -234,6 +234,11 @@ describe('种子数据中的规则结论', () => {
     list.push(finding.type);
     byClip.set(finding.clipId, list);
   }
+
+  it('线索编号为从 0 开始连续递增的纯数字', () => {
+    expect(findings.length).toBeGreaterThan(0);
+    expect(findings.map((finding) => finding.id)).toEqual(findings.map((_, index) => String(index)));
+  });
 
   it('每个造数配方只产生预期疑点类型，不产生额外线索', () => {
     const expectedType: Record<string, string | null> = {

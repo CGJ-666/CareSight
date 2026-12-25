@@ -2,14 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
-  BadgeCheck,
   CalendarRange,
-  Clapperboard,
-  ClipboardCheck,
   Download,
   FileText,
   Printer,
-  ShieldAlert,
 } from 'lucide-react';
 import {
   CAREGIVER_MAP,
@@ -30,6 +26,7 @@ import {
 } from '@/domain/format';
 import {
   buildLedgerSnapshot,
+  comparePeriodMetrics,
   type InstitutionRow,
   type RectifyLedgerKey,
 } from '@/domain/ledger';
@@ -60,8 +57,8 @@ import {
   ComplianceBadge,
   type BadgeTone,
 } from '@/components/ui/StatusBadge';
-import { TrendChart } from '@/components/charts/TrendChart';
-import { DonutChart } from '@/components/charts/DonutChart';
+import { MetricDelta } from '@/components/ui/MetricDelta';
+import { Pagination, useListPagination } from '@/components/ui/Pagination';
 import { ReportSheet } from '@/components/report/ReportSheet';
 
 const PERIOD_ORDER: PeriodPreset[] = ['7d', '30d', 'month', 'week', 'custom'];
@@ -102,6 +99,18 @@ export default function LedgerPage() {
     () => buildLedgerSnapshot(clips, effectiveFindings, period),
     [clips, effectiveFindings, period],
   );
+  const comparison = useMemo(
+    () => comparePeriodMetrics(clips, effectiveFindings, period.from, period.to),
+    [clips, effectiveFindings, period.from, period.to],
+  );
+  const hasComparisonBaseline = comparison.previous.clipCount > 0;
+  const {
+    page,
+    pageSize,
+    setPage,
+    setPageSize,
+    pageItems,
+  } = useListPagination(snapshot.rows, [period.from, period.to, period.preset]);
   const periodClips = useMemo(
     () => filterClipsByPeriod(clips, period.from, period.to),
     [clips, period.from, period.to],
@@ -169,21 +178,12 @@ export default function LedgerPage() {
   };
 
   const metrics = snapshot.metrics;
-  const hasClips = metrics.clipCount > 0;
 
   return (
     <>
       <PageHeader
-        eyebrow="监管台账 · 周期统计与归档"
+        eyebrow="长护智眼"
         title="监管台账"
-        description="按周期汇总机构服务量、有效达标率、疑点分布与整改销号情况，形成可追溯、可导出的监管台账与报表。"
-        meta={
-          <>
-            <span className="meta-chip">统计周期 {period.label}</span>
-            <span className="meta-chip">{period.rangeLabel}</span>
-            <span className="meta-chip meta-chip--soft">周期内 {metrics.clipCount} 条服务片段</span>
-          </>
-        }
         actions={
           <div className="overview-actions">
             <Button variant="primary" icon={<FileText size={15} />} onClick={handleOpenReport}>
@@ -257,103 +257,80 @@ export default function LedgerPage() {
               <span className="field__error" role="alert">
                 {customError}
               </span>
-            ) : (
-              <span className="period-bar__custom-hint">选择起止日期后点击“应用周期”，日期范围包含首尾两天</span>
-            )}
+            ) : null}
           </div>
         ) : null}
       </section>
 
-      <section className="kpi-grid" aria-label="周期核心指标">
-        <article className="kpi-card kpi-card--teal">
-          <div className="kpi-card__head">
-            <span className="kpi-card__label">服务量</span>
-            <span className="kpi-card__icon" aria-hidden="true"><Clapperboard size={19} /></span>
-          </div>
-          <div className="kpi-card__value">
+      <section className="card period-summary" aria-label="周期核心指标摘要">
+        <div className="period-summary__item">
+          <span className="period-summary__label">服务量</span>
+          <div className="period-summary__value">
             {formatCount(metrics.clipCount)}
             <small>条</small>
           </div>
-          <div className="kpi-card__note">
-            合规 {metrics.compliantCount} 条 · 存疑 {metrics.suspectCount} 条 · 不合规 {metrics.violationCount} 条
-          </div>
-          <div className="kpi-card__rule" aria-hidden="true" />
-        </article>
+          <MetricDelta
+            label="较上期"
+            kind="count"
+            current={comparison.current.clipCount}
+            previous={comparison.previous.clipCount}
+            positiveIsGood={null}
+            hasBaseline={hasComparisonBaseline}
+            title={`上一周期 ${comparison.previousFrom} 至 ${comparison.previousTo}`}
+          />
+        </div>
 
-        <article className="kpi-card kpi-card--green">
-          <div className="kpi-card__head">
-            <span className="kpi-card__label">有效合规率</span>
-            <span className="kpi-card__icon" aria-hidden="true"><BadgeCheck size={19} /></span>
+        <div className="period-summary__item">
+          <span className="period-summary__label">有效合规率</span>
+          <div className="period-summary__value">
+            {formatPercent(metrics.complianceRate)}
           </div>
-          <div className="kpi-card__value">{formatPercent(metrics.complianceRate)}</div>
-          <div className="kpi-card__note">
-            {hasClips ? '以当前未排除线索判定 · 已排除线索不计入' : '周期内无服务片段，暂不计算'}
-          </div>
-          <div className="kpi-card__rule" aria-hidden="true" />
-        </article>
+          <MetricDelta
+            label="较上期"
+            kind="rate"
+            current={comparison.current.complianceRate}
+            previous={comparison.previous.complianceRate}
+            hasBaseline={hasComparisonBaseline}
+            title={`上一周期 ${comparison.previousFrom} 至 ${comparison.previousTo}`}
+          />
+        </div>
 
-        <article className="kpi-card kpi-card--amber">
-          <div className="kpi-card__head">
-            <span className="kpi-card__label">未排除疑点数</span>
-            <span className="kpi-card__icon" aria-hidden="true"><ShieldAlert size={19} /></span>
-          </div>
-          <div className="kpi-card__value">
+        <div className="period-summary__item">
+          <span className="period-summary__label">未排除疑点数</span>
+          <div className="period-summary__value">
             {formatCount(metrics.activeClueCount)}
             <small>条</small>
           </div>
-          <div className="kpi-card__note">
-            待核查 {metrics.pendingReview} 条 · 已确认需整改 {metrics.rectificationTotal} 条
-          </div>
-          <div className="kpi-card__rule" aria-hidden="true" />
-        </article>
+          <MetricDelta
+            label="较上期"
+            kind="count"
+            current={comparison.current.activeClueCount}
+            previous={comparison.previous.activeClueCount}
+            positiveIsGood={false}
+            hasBaseline={hasComparisonBaseline}
+            title={`上一周期 ${comparison.previousFrom} 至 ${comparison.previousTo}`}
+          />
+        </div>
 
-        <article className="kpi-card kpi-card--slate">
-          <div className="kpi-card__head">
-            <span className="kpi-card__label">整改销号率</span>
-            <span className="kpi-card__icon" aria-hidden="true"><ClipboardCheck size={19} /></span>
+        <div className="period-summary__item">
+          <span className="period-summary__label">整改完成率</span>
+          <div className="period-summary__value">
+            {formatPercent(metrics.rectifyRate)}
           </div>
-          <div className="kpi-card__value">{formatPercent(metrics.rectifyRate)}</div>
-          <div className="kpi-card__note">
-            {metrics.rectificationTotal > 0
-              ? `待整改 ${metrics.rectification.pending} · 整改中 ${metrics.rectification.in_progress} · 已销号 ${metrics.rectification.closed}`
-              : '本周期暂无已确认需整改事项'}
-          </div>
-          <div className="kpi-card__rule" aria-hidden="true" />
-        </article>
+          <MetricDelta
+            label="较上期"
+            kind="rate"
+            current={comparison.current.rectifyRate}
+            previous={comparison.previous.rectifyRate}
+            hasBaseline={hasComparisonBaseline}
+            title={`上一周期 ${comparison.previousFrom} 至 ${comparison.previousTo}`}
+          />
+        </div>
       </section>
-
-      <div className="overview-analytics">
-        <section className="card chart-card">
-          <div className="card-head">
-            <div>
-              <h2 className="card-title">服务量与合规趋势</h2>
-              <p className="card-subtitle">{period.label}内按 7 个时间段聚合，条形为服务片段数，折线为当前有效达标率。</p>
-            </div>
-            <span className="card-head__tag">{period.rangeLabel}</span>
-          </div>
-          <TrendChart data={snapshot.trend} />
-        </section>
-
-        <section className="card chart-card">
-          <div className="card-head">
-            <div>
-              <h2 className="card-title">疑点类型分布</h2>
-              <p className="card-subtitle">统计周期内未排除的有效疑点构成，已排除线索不参与分布。</p>
-            </div>
-            <span className="card-head__tag card-head__tag--amber">有效 {metrics.activeClueCount} 条</span>
-          </div>
-          <DonutChart items={snapshot.distribution} emptyLabel={`${period.label}暂无有效疑点`} />
-        </section>
-      </div>
 
       <section className="card ledger-card">
         <div className="card-head">
-          <div>
-            <h2 className="card-title">机构监管台账</h2>
-            <p className="card-subtitle">
-              {period.label}（{period.rangeLabel}）· 仅列出周期内有服务片段的机构 · 点击“查看明细”按当前周期核对片段与线索。
-            </p>
-          </div>
+          <h2 className="card-title">机构监管台账</h2>
           <span className="card-head__tag">{snapshot.rows.length} 家机构</span>
         </div>
 
@@ -361,7 +338,6 @@ export default function LedgerPage() {
           <EmptyState
             icon={<CalendarRange size={26} />}
             title="该周期内暂无服务片段"
-            description="当前统计周期没有纳入监管的服务记录，台账指标显示为空。可切换近 30 天或调整自定义日期范围。"
             action={
               <Button variant="primary" onClick={() => handlePresetClick('30d')}>
                 切换为近 30 天
@@ -369,38 +345,39 @@ export default function LedgerPage() {
             }
           />
         ) : (
-          <div className="table-wrap ledger-table-wrap">
-            <table className="data-table ledger-table">
-              <thead>
-                <tr>
-                  <th rowSpan={2} className="ledger-col-inst">机构</th>
-                  <th colSpan={3} className="group-head">服务量与达标</th>
-                  <th colSpan={4} className="group-head">有效疑点分布</th>
-                  <th colSpan={6} className="group-head">核查与整改</th>
-                  <th rowSpan={2} className="actions-col">操作</th>
-                </tr>
-                <tr>
-                  <th>服务量</th>
-                  <th>合规数</th>
-                  <th>合规率</th>
-                  <th>未服务</th>
-                  <th>时长不足</th>
-                  <th>动作缺失</th>
-                  <th>疑似摆拍</th>
-                  <th>待核查</th>
-                  <th>待整改</th>
-                  <th>整改中</th>
-                  <th>已销号</th>
-                  <th>销号率</th>
-                  <th>整改状态</th>
-                </tr>
-              </thead>
-              <tbody>
-                {snapshot.rows.map((row) => (
+          <>
+            <div className="table-wrap ledger-table-wrap">
+              <table className="data-table ledger-table">
+                <thead>
+                  <tr>
+                    <th rowSpan={2} className="ledger-col-inst">机构</th>
+                    <th colSpan={3} className="group-head">服务量与达标</th>
+                    <th colSpan={4} className="group-head">有效疑点分布</th>
+                    <th colSpan={6} className="group-head">核查与整改</th>
+                    <th rowSpan={2} className="actions-col">操作</th>
+                  </tr>
+                  <tr>
+                    <th className="num">服务量</th>
+                    <th className="num">合规数</th>
+                    <th className="num">合规率</th>
+                    <th className="num">未服务</th>
+                    <th className="num">时长不足</th>
+                    <th className="num">动作缺失</th>
+                    <th className="num">疑似摆拍</th>
+                    <th className="num">待核查</th>
+                    <th className="num">待整改</th>
+                    <th className="num">整改中</th>
+                    <th className="num">已整改</th>
+                    <th className="num">整改率</th>
+                    <th>整改状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((row) => (
                   <tr key={row.institutionId}>
                     <td className="ledger-col-inst">
                       <div className="cell-primary">{row.institutionName}</div>
-                      <div className="cell-sub">{row.district} · 周期内纳入监管</div>
+                      <div className="cell-sub">{row.district}</div>
                     </td>
                     <td className="num strong">{row.clipCount}</td>
                     <td className="num">{row.compliantCount}</td>
@@ -425,24 +402,27 @@ export default function LedgerPage() {
                       </Button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pagination
+              total={snapshot.rows.length}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="家机构"
+            />
+          </>
         )}
       </section>
-
-      <div className="ledger-footnote">
-        <span>口径：有效疑点 = 尚未排除的线索；确认与销号保留事实认定；合规率、销号率分母为 0 时显示“—”。</span>
-        <span>监管报表可打印或另存为 PDF；明细清单导出为带 BOM 的 UTF-8 CSV。</span>
-      </div>
 
       <Drawer
         open={Boolean(selectedRow)}
         onClose={() => setSelectedInstitutionId(null)}
         eyebrow={`机构明细 · ${period.label}`}
         title={selectedRow?.institutionName ?? ''}
-        description={selectedRow ? `${period.rangeLabel} · 服务片段 ${selectedRow.clipCount} 条 · 当前整改状态：${selectedRow.rectifyLabel}` : undefined}
         width={520}
       >
         {selectedRow ? (
@@ -451,7 +431,7 @@ export default function LedgerPage() {
               <div><span>服务量</span><strong>{selectedRow.clipCount}</strong></div>
               <div><span>有效合规率</span><strong>{formatPercent(selectedRow.complianceRate)}</strong></div>
               <div><span>有效疑点</span><strong>{selectedRow.activeClueCount}</strong></div>
-              <div><span>整改销号率</span><strong>{formatPercent(selectedRow.rectifyRate)}</strong></div>
+              <div><span>整改完成率</span><strong>{formatPercent(selectedRow.rectifyRate)}</strong></div>
             </div>
 
             <div className="inst-drawer__summary">
@@ -461,14 +441,11 @@ export default function LedgerPage() {
               <span>待核查 {selectedRow.pendingReview}</span>
               <span>待整改 {selectedRow.rectification.pending}</span>
               <span>整改中 {selectedRow.rectification.in_progress}</span>
-              <span>已销号 {selectedRow.rectification.closed}</span>
+              <span>已整改 {selectedRow.rectification.closed}</span>
             </div>
 
             <div className="side-section-head">
-              <div>
-                <h3>周期内服务片段</h3>
-                <p>按服务时间倒序，可定位回放或跳转到该片段对应线索</p>
-              </div>
+              <h3>周期内服务片段</h3>
               <span className="side-section-head__count">{institutionClips.length} 条</span>
             </div>
 
@@ -481,7 +458,6 @@ export default function LedgerPage() {
                   <li key={clip.id} className="inst-clip">
                     <div className="inst-clip__head">
                       <div>
-                        <span className="inst-clip__id mono">{clip.id}</span>
                         <strong>{SERVICE_MAP[clip.serviceId]?.name}</strong>
                       </div>
                       <ComplianceBadge status={status} />
@@ -508,7 +484,7 @@ export default function LedgerPage() {
                       </Link>
                       {hasAnyClue ? (
                         <Link
-                          to={`/clues?keyword=${encodeURIComponent(clip.id)}`}
+                          to={`/clues?clip=${encodeURIComponent(clip.id)}`}
                           className="text-link"
                           onClick={() => setSelectedInstitutionId(null)}
                         >
@@ -533,7 +509,7 @@ export default function LedgerPage() {
         size="report"
         footer={
           <div className="report-modal-foot">
-            <span className="report-modal-foot__note">点击“打印 / 另存为 PDF”，在打印对话框中选择“另存为 PDF”即可归档。</span>
+            <span className="report-modal-foot__note">打印时选择“另存为 PDF”即可归档。</span>
             <div className="report-modal-foot__actions">
               <Button variant="ghost" onClick={() => setReport(null)}>
                 关闭

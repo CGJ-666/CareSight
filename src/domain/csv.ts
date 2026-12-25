@@ -56,7 +56,7 @@ function summarizeDisposition(clipFindings: EffectiveFinding[]): string {
   if (pendingReview > 0) parts.push(`待核查 ${pendingReview}`);
   if (pendingRect > 0) parts.push(`待整改 ${pendingRect}`);
   if (inProgress > 0) parts.push(`整改中 ${inProgress}`);
-  if (closed > 0) parts.push(`已销号 ${closed}`);
+  if (closed > 0) parts.push(`已整改 ${closed}`);
   if (dismissed > 0) parts.push(`已排除 ${dismissed}`);
   return parts.length > 0 ? parts.join('；') : '无有效疑点';
 }

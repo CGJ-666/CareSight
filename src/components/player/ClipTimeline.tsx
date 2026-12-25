@@ -3,11 +3,11 @@ import { CLUE_TYPE_SHORT } from '@/domain/catalog';
 import type { EffectiveFinding, ServiceClip } from '@/domain/types';
 
 const ACTION_TINTS = [
-  { bg: '#D8E9E4', border: '#69978D', text: '#174F47' },
-  { bg: '#F2E6D3', border: '#BC955F', text: '#6E4B1F' },
-  { bg: '#DFEAF0', border: '#6F97A9', text: '#234F63' },
-  { bg: '#E9E6D7', border: '#A69D70', text: '#5C5630' },
-  { bg: '#F1DEDA', border: '#BA7B71', text: '#6D312A' },
+  { bg: '#dce9ff', border: '#6b96e8', text: '#1b3f8f' },
+  { bg: '#e6f0ff', border: '#93b7f2', text: '#254e9e' },
+  { bg: '#d5e3fa', border: '#4d7fd9', text: '#17336f' },
+  { bg: '#e8eef8', border: '#8ea4c4', text: '#3b4f6e' },
+  { bg: '#c9dcf8', border: '#2f62c4', text: '#102b63' },
 ];
 
 function timecode(seconds: number): string {
@@ -50,10 +50,7 @@ export function ClipTimeline({
   return (
     <section className="timeline" aria-label="动作与疑点时间轴">
       <div className="timeline__legend">
-        <div>
-          <span className="timeline__title">动作与疑点时间轴</span>
-          <span className="timeline__hint">点击空白处定位，点击疑点标记查看证据</span>
-        </div>
+        <span className="timeline__title">动作与疑点时间轴</span>
         <span className="timeline__readout">播放头 {timecode(currentTime)}</span>
       </div>
 
@@ -126,17 +123,30 @@ export function ClipTimeline({
           </div>
         </div>
 
-        <div className="timeline__playhead" style={{ left: `${playhead}%` }} aria-hidden="true">
-          <span className="timeline__playhead-knob" />
+        <div className="timeline__playhead-layer" aria-hidden="true">
+          <span className="timeline__playhead-gutter" />
+          <div className="timeline__playhead-track">
+            <div className="timeline__playhead" style={{ left: `${playhead}%` }}>
+              <span className="timeline__playhead-knob" />
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="timeline__ticks" aria-hidden="true">
-        {ticks.map((tick) => (
-          <span key={tick} style={{ left: `${percent(tick)}%` }}>
-            {timecode(tick)}
-          </span>
-        ))}
+        {ticks.map((tick) => {
+          const isMinor = tick % 10 !== 0 && tick !== duration;
+          const isNearEnd = tick !== duration && duration - tick < 5;
+          return (
+            <span
+              key={tick}
+              className={`${isMinor ? 'timeline__tick--minor' : ''} ${isNearEnd ? 'timeline__tick--near-end' : ''}`}
+              style={{ left: `${percent(tick)}%` }}
+            >
+              {timecode(tick)}
+            </span>
+          );
+        })}
       </div>
     </section>
   );
