@@ -1,32 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export const PAGE_SIZES = [10, 20] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
-
-export function useListPagination<T>(items: T[], resetDeps: readonly unknown[] = []) {
-  const [pageSize, setPageSize] = useState<PageSize>(10);
-  const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const currentPage = Math.min(Math.max(1, page), totalPages);
-
-  useEffect(() => {
-    setPage(1);
-    // resetDeps 由调用方按固定维度传入，用于在筛选或周期变化时回到第一页
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageSize, ...resetDeps]);
-
-  useEffect(() => {
-    setPage((current) => Math.min(current, totalPages));
-  }, [totalPages]);
-
-  const pageItems = useMemo(
-    () => items.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [items, currentPage, pageSize],
-  );
-
-  return { page: currentPage, pageSize, setPage, setPageSize, pageItems, totalPages };
-}
 
 export function Pagination({
   total,

@@ -1,4 +1,4 @@
-import type { InstitutionRow } from '@/domain/ledger';
+import type { InstitutionRow } from '@/domain/types';
 import { formatPercent } from '@/domain/format';
 
 export function BarList({ rows }: { rows: InstitutionRow[] }) {

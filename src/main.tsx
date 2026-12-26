@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './state/AuthStore';
-import { RegulationProvider } from './state/RegulationStore';
+import { MetaProvider } from './state/MetaStore';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/shell.css';
@@ -16,9 +16,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <RegulationProvider>
+        <MetaProvider>
           <App />
-        </RegulationProvider>
+        </MetaProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

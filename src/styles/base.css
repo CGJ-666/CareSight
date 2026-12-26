@@ -1051,6 +1051,70 @@ input[type='date'].input-control {
   }
 }
 
+.inline-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid rgba(180, 35, 24, 0.24);
+  border-radius: 10px;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---------- Request states ---------- */
+.app-boot {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #f4f7fc;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.request-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 148px;
+  padding: 28px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.request-state--error {
+  flex-wrap: wrap;
+  color: #b42318;
+}
+
+.request-state__message {
+  max-width: 560px;
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.request-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(29, 78, 216, 0.2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: request-spin 0.8s linear infinite;
+}
+
+@keyframes request-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

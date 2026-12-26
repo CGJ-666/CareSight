@@ -3,7 +3,7 @@ import {
   CLUE_TYPE_LABEL,
 } from '@/domain/catalog';
 import { formatCount, formatPercent } from '@/domain/format';
-import type { ReportSnapshot } from '@/domain/report';
+import type { ReportSnapshot } from '@/domain/types';
 import { BrandMark } from '@/components/layout/AppShell';
 
 export function ReportSheet({ report }: { report: ReportSnapshot }) {

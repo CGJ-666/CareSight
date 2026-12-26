@@ -1,9 +1,5 @@
-export const AUTH_STORAGE_KEY = 'changhu-zhiyan:v1:auth';
-
-export const DEFAULT_IDENTITY = {
-  displayName: '医保监管员',
-  role: '医保监管员',
-} as const;
+export const LEGACY_AUTH_STORAGE_KEY = 'changhu-zhiyan:v1:auth';
+export const LEGACY_DISPOSITION_STORAGE_KEY = 'changhu-zhiyan:v1:dispositions';
 
 export interface AuthSession {
   username: string;
@@ -15,7 +11,7 @@ export interface AuthSession {
 
 export type LoginResult = { ok: true } | { ok: false; message: string };
 
-/** 演示环境登录校验：仅要求账号与密码非空，输入任意内容均可登录。 */
+/** 提交前的本地非空校验；账号密码是否正确由后端认证接口判定。 */
 export function validateLogin(username: string, password: string): LoginResult {
   if (!username.trim()) return { ok: false, message: '请输入用户名 / 手机号' };
   if (!password) return { ok: false, message: '请输入密码' };
@@ -43,4 +39,15 @@ export function sanitizeRedirect(value: unknown): string {
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/';
   if (value === '/login' || value.startsWith('/login?') || value.startsWith('/login#')) return '/';
   return value;
+}
+
+export function clearLegacyAuthStorage(): void {
+  try {
+    window.localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY);
+    window.sessionStorage.removeItem(LEGACY_AUTH_STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_DISPOSITION_STORAGE_KEY);
+    window.sessionStorage.removeItem(LEGACY_DISPOSITION_STORAGE_KEY);
+  } catch {
+    // 浏览器禁用本地存储时无需清理。
+  }
 }

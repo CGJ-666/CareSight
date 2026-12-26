@@ -1,4 +1,4 @@
-import type { TrendPoint } from '@/domain/ledger';
+import type { TrendPoint } from '@/domain/types';
 import { formatDateDot, formatPercent } from '@/domain/format';
 
 export function TrendChart({ data }: { data: TrendPoint[] }) {

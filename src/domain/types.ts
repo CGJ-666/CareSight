@@ -1,8 +1,5 @@
-export const DEMO_NOW = '2026-12-25 18:00';
-export const DEMO_TODAY = '2026-12-25';
 export const FPS = 5;
 export const FRAME_STEP = 1 / FPS;
-export const STORAGE_KEY = 'changhu-zhiyan:v1:dispositions';
 
 export const JOINT_NAMES = [
   'head',
@@ -90,36 +87,7 @@ export type ClueType = 'no_service' | 'short_duration' | 'missing_action' | 'sus
 export type Severity = 'medium' | 'high';
 export type ReviewStatus = 'pending' | 'confirmed' | 'dismissed';
 export type RectifyStatus = 'pending' | 'in_progress' | 'closed';
-
-export interface Institution {
-  id: string;
-  name: string;
-  shortName: string;
-  district: string;
-}
-
-export interface Caregiver {
-  id: string;
-  name: string;
-  institutionId: string;
-  title: string;
-}
-
-export interface Elder {
-  id: string;
-  name: string;
-  institutionId: string;
-  careLevel: string;
-  gender: '女' | '男';
-  age: number;
-}
-
-export interface ServiceItem {
-  id: ServiceId;
-  name: string;
-  category: string;
-  shortName: string;
-}
+export type DispositionAction = 'confirm' | 'dismiss' | 'start_rectify' | 'close_rectify';
 
 export interface RequiredAction {
   action: ActionCode;
@@ -182,34 +150,6 @@ export interface ServiceClip {
   scene: SceneDefinition;
 }
 
-export interface Finding {
-  id: string;
-  clipId: string;
-  type: ClueType;
-  severity: Severity;
-  title: string;
-  ruleClause: string;
-  evidence: string;
-  evidenceStart: number;
-  evidenceEnd: number;
-  focusSec: number;
-  metrics: Record<string, string | number>;
-}
-
-export interface Disposition {
-  review: ReviewStatus;
-  rectification?: RectifyStatus;
-  updatedAt: string;
-}
-
-export type DispositionMap = Record<string, Disposition>;
-
-export interface EffectiveFinding extends Finding {
-  review: ReviewStatus;
-  rectification?: RectifyStatus;
-  updatedAt?: string;
-}
-
 export interface IdleGap {
   start: number;
   end: number;
@@ -228,6 +168,244 @@ export interface ClipEvaluation {
   idleMet: boolean;
 }
 
-export interface FindingDraft extends Omit<Finding, 'id'> {
-  idSuffix?: string;
+export interface ClueClipContext {
+  serviceStart: string;
+  institutionId: string;
+  institutionName: string;
+  institutionShortName: string;
+  caregiverId: string;
+  caregiverName: string;
+  elderId: string;
+  elderName: string;
+  elderCareLevel: string;
+  serviceId: ServiceId;
+  serviceName: string;
+  serviceShortName: string;
+  actualMinutes: number;
+  clipDuration: number;
+}
+
+export interface ClueDTO {
+  id: string;
+  clipId: string;
+  type: ClueType;
+  severity: Severity;
+  title: string;
+  ruleClause: string;
+  evidence: string;
+  evidenceStart: number;
+  evidenceEnd: number;
+  focusSec: number;
+  metrics: Record<string, string | number>;
+  review: ReviewStatus;
+  rectification?: RectifyStatus | null;
+  updatedAt?: string | null;
+  availableActions: DispositionAction[];
+  clip: ClueClipContext;
+}
+
+export interface ActiveClueSummary {
+  id: string;
+  type: ClueType;
+  title: string;
+  focusSec: number;
+}
+
+export interface ClipSummary {
+  id: string;
+  institutionId: string;
+  institutionName: string;
+  institutionShortName: string;
+  district: string;
+  caregiverId: string;
+  caregiverName: string;
+  elderId: string;
+  elderName: string;
+  elderCareLevel: string;
+  serviceId: ServiceId;
+  serviceName: string;
+  serviceShortName: string;
+  sceneType: SceneType;
+  serviceStart: string;
+  actualMinutes: number;
+  clipDuration: number;
+  effectiveStatus: ComplianceStatus;
+  activeClueCount: number;
+  activeClues: ActiveClueSummary[];
+  hasAnyClue: boolean;
+}
+
+export interface ClipDetailContext {
+  institutionName: string;
+  institutionShortName: string;
+  caregiverName: string;
+  caregiverTitle: string;
+  elderName: string;
+  elderCareLevel: string;
+  elderGender: '女' | '男';
+  elderAge: number;
+  serviceName: string;
+  serviceShortName: string;
+}
+
+export interface ClipDetail {
+  clip: ServiceClip;
+  context: ClipDetailContext;
+  rule: ServiceRule;
+  evaluation: ClipEvaluation;
+  findings: ClueDTO[];
+}
+
+export type ClueCountMap = Record<ClueType, number>;
+
+export interface RectificationCounts {
+  pending: number;
+  in_progress: number;
+  closed: number;
+}
+
+export interface LedgerMetrics {
+  clipCount: number;
+  compliantCount: number;
+  suspectCount: number;
+  violationCount: number;
+  complianceRate: number | null;
+  activeClueCount: number;
+  clueCounts: ClueCountMap;
+  pendingReview: number;
+  confirmedCount: number;
+  rectification: RectificationCounts;
+  rectificationTotal: number;
+  rectifyRate: number | null;
+}
+
+export type RectifyLedgerKey = 'review' | 'pending' | 'in_progress' | 'closed' | 'none';
+
+export interface InstitutionRow extends LedgerMetrics {
+  institutionId: string;
+  institutionName: string;
+  institutionShortName: string;
+  district: string;
+  rectifyKey: RectifyLedgerKey;
+  rectifyLabel: string;
+}
+
+export interface TrendPoint {
+  key: string;
+  label: string;
+  from: string;
+  to: string;
+  clipCount: number;
+  compliantCount: number;
+  complianceRate: number | null;
+  activeClueCount: number;
+}
+
+export interface ClueDistributionItem {
+  type: ClueType;
+  label: string;
+  count: number;
+  ratio: number;
+}
+
+export type PeriodPreset = '7d' | '30d' | 'month' | 'week' | 'custom';
+
+export interface PeriodSelection {
+  preset: PeriodPreset;
+  from: string;
+  to: string;
+}
+
+export interface ResolvedPeriod extends PeriodSelection {
+  label: string;
+  rangeLabel: string;
+}
+
+export interface PeriodComparison {
+  from: string;
+  to: string;
+  previousFrom: string;
+  previousTo: string;
+  current: LedgerMetrics;
+  previous: LedgerMetrics;
+}
+
+export interface Paged<T> {
+  count: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  results: T[];
+}
+
+export interface OverviewResponse {
+  period: ResolvedPeriod;
+  metrics: LedgerMetrics;
+  institutionCount: number;
+  serviceTypeCount: number;
+  momentum: PeriodComparison;
+  trend: TrendPoint[];
+  distribution: ClueDistributionItem[];
+  ranking: InstitutionRow[];
+  recentPendingClues: ClueDTO[];
+}
+
+export interface LedgerResponse {
+  period: ResolvedPeriod;
+  metrics: LedgerMetrics;
+  comparison: PeriodComparison;
+  rows: Paged<InstitutionRow>;
+}
+
+export interface InstitutionClipsResponse {
+  results: ClipSummary[];
+}
+
+export interface ReportSnapshot {
+  title: string;
+  period: ResolvedPeriod;
+  generatedAt: string;
+  metrics: LedgerMetrics;
+  rows: InstitutionRow[];
+  distribution: ClueDistributionItem[];
+  conclusions: string[];
+}
+
+export interface ClipsOptionsResponse {
+  defaultClipId: string;
+  results: ClipSummary[];
+}
+
+export interface CluesListResponse extends Paged<ClueDTO> {
+  counts: ClueCountMap;
+}
+
+export interface MetaInstitution {
+  id: string;
+  name: string;
+  shortName: string;
+  district: string;
+}
+
+export interface MetaCaregiver {
+  id: string;
+  name: string;
+  institutionId: string;
+  title: string;
+}
+
+export interface MetaServiceItem {
+  id: ServiceId;
+  name: string;
+  category: string;
+  shortName: string;
+}
+
+export interface MetaResponse {
+  dataCutoff: string;
+  today: string;
+  institutions: MetaInstitution[];
+  caregivers: MetaCaregiver[];
+  serviceItems: MetaServiceItem[];
+  defaultClipId: string;
 }

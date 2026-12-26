@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { CLUE_TYPE_SHORT } from '@/domain/catalog';
-import type { EffectiveFinding, ServiceClip } from '@/domain/types';
+import type { ClueDTO, ServiceClip } from '@/domain/types';
 
 const ACTION_TINTS = [
   { bg: '#dce9ff', border: '#6b96e8', text: '#1b3f8f' },
@@ -28,9 +28,9 @@ export function ClipTimeline({
   clip: ServiceClip;
   currentTime: number;
   activeClueId: string | null;
-  activeFindings: EffectiveFinding[];
+  activeFindings: ClueDTO[];
   onSeek: (time: number) => void;
-  onSelectClue: (finding: EffectiveFinding) => void;
+  onSelectClue: (finding: ClueDTO) => void;
 }) {
   const duration = clip.clipDuration;
   const percent = (value: number) => Math.max(0, Math.min(100, (value / duration) * 100));

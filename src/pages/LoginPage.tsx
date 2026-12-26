@@ -9,20 +9,20 @@ const AGREEMENT_DOCS = {
   terms: {
     title: '平台使用协议',
     paragraphs: [
-      '长护智眼为长护险服务过程监管演示平台，当前页面仅用于功能演示与内部评审，不提供真实业务办理、数据存储或身份认证服务。',
-      '使用本平台即表示您同意仅以演示为目的查看、检索与导出示例数据，不将平台内容用于任何商业或违法用途。',
-      '演示环境中的机构、护理员、服务对象及服务记录均为虚构数据，如有雷同纯属巧合。',
+      '长护智眼为长期护理保险服务过程监管平台，提供服务机构与护理员的服务片段检索、疑点核查、监管台账与报表导出能力。',
+      '使用本平台即表示您同意依法依规使用平台功能，仅用于长期护理保险服务过程监管及相关业务，不将平台内容用于任何商业或违法用途。',
+      '平台中的机构、护理员、服务对象及服务记录均为示例或经授权数据，请按数据安全管理要求使用。',
     ],
-    note: '演示环境不校验账号真实性，输入任意用户名与密码即可登录体验。',
+    note: '请使用平台分配的账号与密码登录，系统将校验账号身份并建立安全会话。',
   },
   privacy: {
     title: '数据安全规范',
     paragraphs: [
-      '演示环境仅保存必要的登录会话信息与本地演示处置记录，所有数据均存储在当前浏览器本地，不向任何服务器上传。',
-      '请勿在演示环境中输入或上传真实个人身份信息、健康信息或其他敏感数据。',
-      '退出登录后可通过浏览器设置清理本地演示数据，清理后无法恢复，请知悉。',
+      '平台账号、会话与业务数据均存储于后端服务器，浏览器仅在登录时携带会话 Cookie 与 CSRF 校验令牌。',
+      '请妥善保管账号密码，不得在公共设备上勾选“记住登录状态”；退出登录后服务端会话立即失效。',
+      '平台将记录线索核查、整改处置等操作日志用于审计追溯，操作人信息与处置时间将一并保存。',
     ],
-    note: '登录状态仅根据“记住登录状态”选项存放于本机浏览器，不包含密码。',
+    note: '“记住登录状态”仅延长服务端会话有效期，密码不会保存在浏览器中。',
   },
 } as const;
 
@@ -74,27 +74,40 @@ function LoginBackdrop() {
 
 export default function LoginPage() {
   const location = useLocation();
-  const { session, login } = useAuth();
+  const { status, session, login } = useAuth();
   const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [showForgotHint, setShowForgotHint] = useState(false);
   const [agreementDoc, setAgreementDoc] = useState<AgreementKey | null>(null);
 
   const redirectState = location.state as { from?: string } | null;
   const redirectTarget = sanitizeRedirect(redirectState?.from);
 
+  if (status === 'loading') {
+    return (
+      <div className="app-boot" role="status" aria-live="polite">
+        <span className="request-spinner" aria-hidden="true" />
+        <span>正在验证登录状态…</span>
+      </div>
+    );
+  }
+
   if (session) {
     return <Navigate to={redirectTarget} replace />;
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = login(account, password, remember);
+    if (submitting) return;
+    setSubmitting(true);
+    const result = await login(account, password, remember);
     if (!result.ok) {
       setError(result.message);
+      setSubmitting(false);
     }
   };
 
@@ -209,12 +222,12 @@ export default function LoginPage() {
 
             {showForgotHint ? (
               <p className="login-forgot-hint" id="login-forgot-hint" role="status">
-                演示环境无需找回密码，输入任意用户名和密码即可登录体验。
+                请联系平台管理员重置密码，初始密码由管理员统一分配。
               </p>
             ) : null}
 
-            <button type="submit" className="login-submit">
-              登录
+            <button type="submit" className="login-submit" disabled={submitting}>
+              {submitting ? '登录中…' : '登录'}
             </button>
           </form>
 
@@ -243,7 +256,7 @@ export default function LoginPage() {
         open={agreementDoc !== null}
         onClose={() => setAgreementDoc(null)}
         title={activeDoc?.title ?? ''}
-        eyebrow="CareSight · 演示环境"
+        eyebrow="CareSight · 服务说明"
       >
         {activeDoc ? (
           <div className="login-doc">

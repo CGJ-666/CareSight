@@ -3,9 +3,9 @@ import {
   currentActionAt,
   interpolateElement,
   sampleJointsAt,
-} from '@/domain/skeleton/compile';
+} from '@/domain/skeleton/runtime';
 import { formatClockPrecise } from '@/domain/format';
-import type { EffectiveFinding, SceneElement, ServiceClip } from '@/domain/types';
+import type { ClueDTO, SceneElement, ServiceClip } from '@/domain/types';
 import { SkeletonLayer } from './SkeletonStage';
 
 const STROKE = '#5578b0';
@@ -292,7 +292,7 @@ export function SceneStage({
   time: number;
   showScene: boolean;
   showAnnotations: boolean;
-  evidenceFinding?: EffectiveFinding | null;
+  evidenceFinding?: ClueDTO | null;
   elderName: string;
   caregiverName: string;
   children?: ReactNode;

@@ -1,41 +1,40 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  DEFAULT_IDENTITY,
+  clearLegacyAuthStorage,
   isAuthSession,
+  LEGACY_AUTH_STORAGE_KEY,
+  LEGACY_DISPOSITION_STORAGE_KEY,
   sanitizeRedirect,
   validateLogin,
   type AuthSession,
 } from '@/domain/auth';
 
 const VALID_SESSION: AuthSession = {
-  username: '监管员01',
-  displayName: DEFAULT_IDENTITY.displayName,
-  role: DEFAULT_IDENTITY.role,
+  username: 'admin',
+  displayName: '医保监管员',
+  role: '医保监管员',
   loginAt: '2026-12-25T10:00:00.000Z',
 };
 
-describe('登录校验', () => {
-  it('账号或密码为空时给出明确提示', () => {
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('登录本地校验', () => {
+  it('仅校验账号密码非空，不替代后端认证', () => {
     expect(validateLogin('', '')).toEqual({ ok: false, message: '请输入用户名 / 手机号' });
     expect(validateLogin('   ', '任意密码')).toEqual({ ok: false, message: '请输入用户名 / 手机号' });
-    expect(validateLogin('任意账号', '')).toEqual({ ok: false, message: '请输入密码' });
-  });
-
-  it('填写任意非空账号与密码均可登录', () => {
-    expect(validateLogin('chzy', '123456')).toEqual({ ok: true });
-    expect(validateLogin('张三', 'abc')).toEqual({ ok: true });
-    expect(validateLogin('13800000000', '手机号登录')).toEqual({ ok: true });
-    expect(validateLogin('  test-user  ', 'p')).toEqual({ ok: true });
+    expect(validateLogin('admin', '')).toEqual({ ok: false, message: '请输入密码' });
+    expect(validateLogin('admin', 'CareSight@2026')).toEqual({ ok: true });
   });
 });
 
 describe('会话结构校验', () => {
   it('合法会话通过校验', () => {
     expect(isAuthSession(VALID_SESSION)).toBe(true);
-    expect(isAuthSession({ ...VALID_SESSION, username: 'anyone' })).toBe(true);
   });
 
-  it('非法结构或空用户名被拒绝', () => {
+  it('非法结构或空字段被拒绝', () => {
     expect(isAuthSession(null)).toBe(false);
     expect(isAuthSession([])).toBe(false);
     expect(isAuthSession({ ...VALID_SESSION, username: '' })).toBe(false);
@@ -43,13 +42,13 @@ describe('会话结构校验', () => {
     expect(isAuthSession({ ...VALID_SESSION, displayName: '   ' })).toBe(false);
     expect(isAuthSession({ ...VALID_SESSION, role: '' })).toBe(false);
     expect(isAuthSession({ ...VALID_SESSION, loginAt: 123 })).toBe(false);
-    expect(isAuthSession({ username: 'anyone' })).toBe(false);
+    expect(isAuthSession({ username: 'admin' })).toBe(false);
   });
 });
 
 describe('登录后跳转地址清洗', () => {
   it('保留站内深链与查询参数', () => {
-    expect(sanitizeRedirect('/replay/KP-025?t=12&clue=CL-KP-025-SD')).toBe('/replay/KP-025?t=12&clue=CL-KP-025-SD');
+    expect(sanitizeRedirect('/replay/KP-025?t=12&clue=7')).toBe('/replay/KP-025?t=12&clue=7');
     expect(sanitizeRedirect('/search?inst=inst-qinghe')).toBe('/search?inst=inst-qinghe');
     expect(sanitizeRedirect('/ledger?period=7d')).toBe('/ledger?period=7d');
   });
@@ -64,5 +63,35 @@ describe('登录后跳转地址清洗', () => {
     expect(sanitizeRedirect('/login')).toBe('/');
     expect(sanitizeRedirect('/login?foo=1')).toBe('/');
     expect(sanitizeRedirect('/login#top')).toBe('/');
+  });
+});
+
+describe('旧本地存储清理', () => {
+  it('清理旧登录与处置键，不影响其他本地数据', () => {
+    const localStore = new Map<string, string>([
+      [LEGACY_AUTH_STORAGE_KEY, '{"username":"demo"}'],
+      [LEGACY_DISPOSITION_STORAGE_KEY, '{"0":{"review":"dismissed"}}'],
+      ['unrelated', 'keep'],
+    ]);
+    const sessionStore = new Map<string, string>([[LEGACY_AUTH_STORAGE_KEY, 'demo']]);
+    const makeStorage = (store: Map<string, string>) => ({
+      removeItem: (key: string) => store.delete(key),
+      getItem: (key: string) => store.get(key) ?? null,
+    });
+    vi.stubGlobal('window', {
+      localStorage: makeStorage(localStore),
+      sessionStorage: makeStorage(sessionStore),
+    });
+
+    clearLegacyAuthStorage();
+
+    expect(localStore.has(LEGACY_AUTH_STORAGE_KEY)).toBe(false);
+    expect(localStore.has(LEGACY_DISPOSITION_STORAGE_KEY)).toBe(false);
+    expect(localStore.get('unrelated')).toBe('keep');
+    expect(sessionStore.has(LEGACY_AUTH_STORAGE_KEY)).toBe(false);
+  });
+
+  it('无浏览器环境时不抛错', () => {
+    expect(() => clearLegacyAuthStorage()).not.toThrow();
   });
 });

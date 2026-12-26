@@ -1,5 +1,4 @@
-import type { ClueDistributionItem } from '@/domain/ledger';
-import type { ClueType } from '@/domain/types';
+import type { ClueDistributionItem, ClueType } from '@/domain/types';
 
 export const CLUE_COLORS: Record<ClueType, string> = {
   no_service: '#b42318',

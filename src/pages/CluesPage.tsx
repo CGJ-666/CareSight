@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -10,60 +10,46 @@ import {
   Search,
   TimerOff,
 } from 'lucide-react';
+import { cluesApi, EMPTY_CLUE_FILTERS, type ClueListFilters } from '@/api/endpoints';
+import { getErrorMessage } from '@/api/client';
+import { useRequest } from '@/hooks/useRequest';
+import { useMeta } from '@/state/MetaStore';
 import {
-  CAREGIVER_MAP,
   CLUE_TYPE_LABEL,
   CLUE_TYPE_ORDER,
-  ELDER_MAP,
-  INSTITUTION_MAP,
-  INSTITUTIONS,
   RECTIFY_LABEL,
   REVIEW_LABEL,
-  SERVICE_MAP,
 } from '@/domain/catalog';
 import { addSecondsToDateTime } from '@/domain/format';
-import { countCluesByType } from '@/domain/ledger';
-import { useRegulation } from '@/state/RegulationStore';
 import type {
+  ClueCountMap,
+  ClueDTO,
   ClueType,
-  EffectiveFinding,
+  DispositionAction,
   RectifyStatus,
   ReviewStatus,
-  ServiceClip,
 } from '@/domain/types';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Drawer } from '@/components/ui/Drawer';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState, LoadingState } from '@/components/ui/RequestState';
 import {
   ClueTypeBadge,
   RectifyBadge,
   ReviewBadge,
 } from '@/components/ui/StatusBadge';
 import { ClueEvidenceCard } from '@/components/player/ClueEvidenceCard';
-import { Pagination, useListPagination } from '@/components/ui/Pagination';
+import { Pagination, type PageSize } from '@/components/ui/Pagination';
 
 type RectifyFilter = '' | RectifyStatus | 'none';
 
-interface ClueFilters {
-  type: ClueType | '';
-  institutionId: string;
-  review: ReviewStatus | '';
-  rectify: RectifyFilter;
-  dateFrom: string;
-  dateTo: string;
-  keyword: string;
-}
-
-const EMPTY_FILTERS: ClueFilters = {
-  type: '',
-  institutionId: '',
-  review: '',
-  rectify: '',
-  dateFrom: '',
-  dateTo: '',
-  keyword: '',
+const EMPTY_COUNTS: ClueCountMap = {
+  no_service: 0,
+  short_duration: 0,
+  missing_action: 0,
+  suspected_posing: 0,
 };
 
 const TYPE_CARDS: Array<{
@@ -76,26 +62,29 @@ const TYPE_CARDS: Array<{
   { type: 'suspected_posing', icon: EyeOff },
 ];
 
-function clueHref(finding: EffectiveFinding): string {
-  const params = new URLSearchParams({ t: String(finding.focusSec), clue: finding.id });
-  return `/replay/${finding.clipId}?${params.toString()}`;
+function clueHref(clue: ClueDTO): string {
+  const params = new URLSearchParams({ t: String(clue.focusSec), clue: clue.id });
+  return `/replay/${clue.clipId}?${params.toString()}`;
 }
 
 export default function CluesPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { clips, effectiveFindings, processFinding } = useRegulation();
-  const [filters, setFilters] = useState<ClueFilters>(() => ({
-    ...EMPTY_FILTERS,
+  const { institutions } = useMeta();
+
+  const [filters, setFilters] = useState<ClueListFilters>(() => ({
+    ...EMPTY_CLUE_FILTERS,
     keyword: searchParams.get('keyword') ?? '',
   }));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedClue, setSelectedClue] = useState<ClueDTO | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [processError, setProcessError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(10);
   const clipFilter = searchParams.get('clip') ?? '';
 
-  const clipMap = useMemo(() => new Map(clips.map((clip) => [clip.id, clip])), [clips]);
-  const activeCounts = useMemo(() => countCluesByType(effectiveFindings), [effectiveFindings]);
-
   const dateInvalid = Boolean(filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo);
+
   const hasFilters =
     filters.type !== '' ||
     filters.institutionId !== '' ||
@@ -106,63 +95,33 @@ export default function CluesPage() {
     filters.keyword.trim() !== '' ||
     clipFilter !== '';
 
-  const filtered = useMemo(() => {
-    if (dateInvalid) return [];
-    const keyword = filters.keyword.trim().toLowerCase();
-    return effectiveFindings
-      .filter((finding) => {
-        const clip = clipMap.get(finding.clipId);
-        if (!clip) return false;
-        if (clipFilter && finding.clipId !== clipFilter) return false;
-        if (filters.type && finding.type !== filters.type) return false;
-        if (filters.institutionId && clip.institutionId !== filters.institutionId) return false;
-        if (filters.review && finding.review !== filters.review) return false;
-        if (filters.rectify === 'none') {
-          if (finding.rectification !== undefined) return false;
-        } else if (filters.rectify && finding.rectification !== filters.rectify) {
-          return false;
-        }
-        const date = clip.serviceStart.slice(0, 10);
-        if (filters.dateFrom && date < filters.dateFrom) return false;
-        if (filters.dateTo && date > filters.dateTo) return false;
-        if (keyword) {
-          const elderName = ELDER_MAP[clip.elderId]?.name ?? '';
-          if (finding.id !== keyword && !elderName.toLowerCase().includes(keyword)) {
-            return false;
-          }
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        const clipA = clipMap.get(a.clipId) as ServiceClip;
-        const clipB = clipMap.get(b.clipId) as ServiceClip;
-        if (clipA.serviceStart !== clipB.serviceStart) return clipB.serviceStart.localeCompare(clipA.serviceStart);
-        if (a.focusSec !== b.focusSec) return a.focusSec - b.focusSec;
-        return CLUE_TYPE_ORDER.indexOf(a.type) - CLUE_TYPE_ORDER.indexOf(b.type);
-      });
-  }, [effectiveFindings, clipMap, filters, dateInvalid, clipFilter]);
+  useEffect(() => {
+    setPage(1);
+  }, [filters, clipFilter, pageSize]);
 
-  const {
-    page,
-    pageSize,
-    setPage,
-    setPageSize,
-    pageItems,
-  } = useListPagination(filtered, [filters, dateInvalid, clipFilter]);
+  const queryFilters = useMemo<ClueListFilters>(
+    () => ({ ...filters, clipId: clipFilter }),
+    [filters, clipFilter],
+  );
 
-  const selectedFinding = selectedId
-    ? effectiveFindings.find((finding) => finding.id === selectedId) ?? null
-    : null;
-  const selectedClip = selectedFinding ? clipMap.get(selectedFinding.clipId) ?? null : null;
+  const { data, loading, error, refetch } = useRequest(
+    (signal) => cluesApi.list({ filters: queryFilters, page, pageSize }, signal),
+    [queryFilters, page, pageSize, dateInvalid],
+    { enabled: !dateInvalid },
+  );
 
-  const patch = (value: Partial<ClueFilters>) => setFilters((current) => ({ ...current, ...value }));
+  const patch = (value: Partial<ClueListFilters>) => {
+    setFilters((current) => ({ ...current, ...value }));
+    setProcessError(null);
+  };
 
   const toggleTypeCard = (type: ClueType) => {
-    setFilters((current) => ({ ...current, type: current.type === type ? '' : type }));
+    patch({ type: filters.type === type ? '' : type });
   };
 
   const resetFilters = () => {
-    setFilters(EMPTY_FILTERS);
+    setFilters(EMPTY_CLUE_FILTERS);
+    setProcessError(null);
     if (searchParams.has('keyword') || searchParams.has('clip')) {
       const next = new URLSearchParams(searchParams);
       next.delete('keyword');
@@ -171,6 +130,25 @@ export default function CluesPage() {
     }
   };
 
+  const handleProcess = async (action: DispositionAction) => {
+    if (!selectedClue || processing) return;
+    setProcessing(true);
+    setProcessError(null);
+    try {
+      const updated = await cluesApi.dispose(selectedClue.id, action);
+      setSelectedClue(updated);
+      refetch();
+    } catch (reason) {
+      setProcessError(getErrorMessage(reason));
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const counts = data?.counts ?? EMPTY_COUNTS;
+  const totalCount = data?.count ?? 0;
+  const showLoading = !dateInvalid && (loading || (!data && !error));
+
   return (
     <>
       <PageHeader eyebrow="长护智眼" title="疑点线索" />
@@ -178,7 +156,7 @@ export default function CluesPage() {
       <div className="clue-stats" role="group" aria-label="按疑点类型筛选">
         {TYPE_CARDS.map((card) => {
           const Icon = card.icon;
-          const count = activeCounts[card.type];
+          const count = counts[card.type];
           const active = filters.type === card.type;
           return (
             <button
@@ -231,7 +209,7 @@ export default function CluesPage() {
                 onChange={(event) => patch({ institutionId: event.target.value })}
               >
                 <option value="">全部机构</option>
-                {INSTITUTIONS.map((item) => (
+                {institutions.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
@@ -317,7 +295,7 @@ export default function CluesPage() {
         </div>
         <div className="clue-filter-foot">
           <span>
-            {hasFilters ? `筛选命中 ${filtered.length} 条线索` : `当前共 ${effectiveFindings.length} 条线索`}
+            {hasFilters ? `筛选命中 ${totalCount} 条线索` : `当前共 ${totalCount} 条线索`}
           </span>
           {hasFilters ? (
             <Button variant="ghost" size="sm" icon={<RotateCcw size={14} />} onClick={resetFilters}>
@@ -328,10 +306,24 @@ export default function CluesPage() {
       </section>
 
       <section className="card clue-table-card">
-        {filtered.length === 0 ? (
+        {dateInvalid ? (
           <EmptyState
             icon={<FilterX size={26} />}
-            title={dateInvalid ? '日期范围有误' : '没有符合条件的线索'}
+            title="日期范围有误"
+            action={
+              <Button variant="primary" onClick={resetFilters}>
+                清空筛选
+              </Button>
+            }
+          />
+        ) : error ? (
+          <ErrorState message={error} onRetry={refetch} />
+        ) : showLoading ? (
+          <LoadingState label="正在加载疑点线索…" />
+        ) : !data || data.results.length === 0 ? (
+          <EmptyState
+            icon={<FilterX size={26} />}
+            title="没有符合条件的线索"
             action={
               <Button variant="primary" onClick={resetFilters}>
                 清空筛选
@@ -356,64 +348,70 @@ export default function CluesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pageItems.map((finding) => {
-                  const clip = clipMap.get(finding.clipId);
-                  if (!clip) return null;
-                  return (
-                    <tr key={finding.id} className={finding.review === 'dismissed' ? 'is-dismissed' : ''}>
-                      <td className="mono nowrap cell-id">{finding.id}</td>
+                  {data.results.map((clue) => (
+                    <tr key={clue.id} className={clue.review === 'dismissed' ? 'is-dismissed' : ''}>
+                      <td className="mono nowrap cell-id">{clue.id}</td>
                       <td>
                         <div className="clue-type-stack">
-                          <ClueTypeBadge type={finding.type} />
+                          <ClueTypeBadge type={clue.type} />
                         </div>
                       </td>
                       <td>
-                        <div className="cell-primary">{INSTITUTION_MAP[clip.institutionId]?.shortName}</div>
+                        <div className="cell-primary">{clue.clip.institutionShortName}</div>
                         <div className="cell-sub">
-                          {CAREGIVER_MAP[clip.caregiverId]?.name} · 服务对象 {ELDER_MAP[clip.elderId]?.name}
+                          {clue.clip.caregiverName} · 服务对象 {clue.clip.elderName}
                         </div>
                       </td>
                       <td>
-                        <div className="cell-text">{SERVICE_MAP[clip.serviceId]?.name}</div>
+                        <div className="cell-text">{clue.clip.serviceName}</div>
                       </td>
                       <td className="nowrap cell-time">
-                        {addSecondsToDateTime(clip.serviceStart, finding.focusSec)}
+                        {addSecondsToDateTime(clue.clip.serviceStart, clue.focusSec)}
                       </td>
                       <td className="evidence-cell">
-                        <p className="evidence-cell__text" title={finding.evidence}>
-                          {finding.evidence}
+                        <p className="evidence-cell__text" title={clue.evidence}>
+                          {clue.evidence}
                         </p>
-                        <span className="evidence-cell__clause">{finding.ruleClause}</span>
+                        <span className="evidence-cell__clause">{clue.ruleClause}</span>
                       </td>
                       <td>
-                        <ReviewBadge status={finding.review} />
+                        <ReviewBadge status={clue.review} />
                       </td>
                       <td>
-                        <RectifyBadge status={finding.rectification} />
+                        <RectifyBadge status={clue.rectification ?? undefined} />
                       </td>
                       <td className="actions-col">
                         <div className="row-actions">
-                          <Link to={clueHref(finding)} className="btn btn--subtle btn--sm">
+                          <Link to={clueHref(clue)} className="btn btn--subtle btn--sm">
                             查看证据
                             <ArrowUpRight size={13} aria-hidden="true" />
                           </Link>
-                          <Button variant="ghost" size="sm" onClick={() => setSelectedId(finding.id)}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedClue(clue);
+                              setProcessError(null);
+                            }}
+                          >
                             处理
                           </Button>
                         </div>
                       </td>
                     </tr>
-                  );
-                })}
+                  ))}
                 </tbody>
               </table>
             </div>
             <Pagination
-              total={filtered.length}
-              page={page}
-              pageSize={pageSize}
+              total={data.count}
+              page={data.page}
+              pageSize={data.page_size as PageSize}
               onPageChange={setPage}
-              onPageSizeChange={setPageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
               itemLabel="条线索"
             />
           </>
@@ -421,48 +419,58 @@ export default function CluesPage() {
       </section>
 
       <Drawer
-        open={Boolean(selectedFinding && selectedClip)}
-        onClose={() => setSelectedId(null)}
-        eyebrow={selectedFinding ? `线索处理 · ${selectedFinding.id}` : '线索处理'}
-        title={selectedFinding?.title ?? ''}
+        open={Boolean(selectedClue)}
+        onClose={() => {
+          setSelectedClue(null);
+          setProcessError(null);
+        }}
+        eyebrow={selectedClue ? `线索处理 · ${selectedClue.id}` : '线索处理'}
+        title={selectedClue?.title ?? ''}
         width={500}
       >
-        {selectedFinding && selectedClip ? (
+        {selectedClue ? (
           <div className="clue-drawer">
             <div className="clue-drawer__context">
               <div>
                 <span>服务机构</span>
-                <strong>{INSTITUTION_MAP[selectedClip.institutionId]?.name}</strong>
+                <strong>{selectedClue.clip.institutionName}</strong>
               </div>
               <div>
                 <span>服务对象 / 护理员</span>
                 <strong>
-                  {ELDER_MAP[selectedClip.elderId]?.name} / {CAREGIVER_MAP[selectedClip.caregiverId]?.name}
+                  {selectedClue.clip.elderName} / {selectedClue.clip.caregiverName}
                 </strong>
               </div>
               <div>
                 <span>服务项目与时间</span>
                 <strong>
-                  {SERVICE_MAP[selectedClip.serviceId]?.name} · {selectedClip.serviceStart}
+                  {selectedClue.clip.serviceName} · {selectedClue.clip.serviceStart}
                 </strong>
               </div>
               <div>
                 <span>当前核查 / 整改</span>
                 <strong className="clue-drawer__badges">
-                  <ReviewBadge status={selectedFinding.review} />
-                  {selectedFinding.rectification ? <RectifyBadge status={selectedFinding.rectification} /> : null}
+                  <ReviewBadge status={selectedClue.review} />
+                  {selectedClue.rectification ? <RectifyBadge status={selectedClue.rectification} /> : null}
                 </strong>
               </div>
             </div>
 
+            {processError ? (
+              <div className="login-error" role="alert">
+                <span>{processError}</span>
+              </div>
+            ) : null}
+
             <ClueEvidenceCard
-              key={selectedFinding.id + selectedFinding.review + (selectedFinding.rectification ?? '')}
-              finding={selectedFinding}
-              clip={selectedClip}
+              key={selectedClue.id + selectedClue.review + (selectedClue.rectification ?? '')}
+              finding={selectedClue}
+              clip={selectedClue.clip}
               defaultOpen
+              processing={processing}
               seekLabel="查看回放证据"
-              onSeek={() => navigate(clueHref(selectedFinding))}
-              onProcess={(action) => processFinding(selectedFinding.id, action)}
+              onSeek={() => navigate(clueHref(selectedClue))}
+              onProcess={handleProcess}
             />
           </div>
         ) : null}

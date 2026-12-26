@@ -6,40 +6,33 @@ import {
   ShieldCheck,
   Star,
 } from 'lucide-react';
-import {
-  CAREGIVER_MAP,
-  CLUE_TYPE_ORDER,
-  ELDER_MAP,
-  INSTITUTION_MAP,
-  SERVICE_MAP,
-} from '@/domain/catalog';
-import {
-  effectiveStatusOf,
-  evaluateClip,
-} from '@/domain/compliance/engine';
-import { RULE_MAP } from '@/domain/compliance/rules';
+import { clipsApi, cluesApi } from '@/api/endpoints';
+import { getErrorMessage } from '@/api/client';
+import { useRequest } from '@/hooks/useRequest';
+import { CLUE_TYPE_ORDER } from '@/domain/catalog';
 import {
   formatClockPrecise,
   formatMinutes,
   formatShortDate,
 } from '@/domain/format';
-import { useRegulation } from '@/state/RegulationStore';
 import {
   FPS,
-  type EffectiveFinding,
+  type ClipDetail,
+  type ClipSummary,
+  type ClueDTO,
+  type ComplianceStatus,
+  type DispositionAction,
   type SceneType,
-  type ServiceClip,
 } from '@/domain/types';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ComplianceBadge } from '@/components/ui/StatusBadge';
+import { ErrorState, LoadingState } from '@/components/ui/RequestState';
 import { SceneStage } from '@/components/player/SceneStage';
 import { PlayerControls } from '@/components/player/PlayerControls';
 import { ClipTimeline } from '@/components/player/ClipTimeline';
 import { RuleChecklist } from '@/components/player/RuleChecklist';
 import { ClueEvidenceCard } from '@/components/player/ClueEvidenceCard';
-
-const DEFAULT_CLIP_ID = 'KP-025';
 
 const SCENE_LABEL: Record<SceneType, string> = {
   bedside: '床边进食照护',
@@ -54,7 +47,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function sortCluePriority(a: EffectiveFinding, b: EffectiveFinding): number {
+function sortCluePriority(a: ClueDTO, b: ClueDTO): number {
   const dismissedDiff = Number(a.review === 'dismissed') - Number(b.review === 'dismissed');
   if (dismissedDiff !== 0) return dismissedDiff;
   const severityDiff = Number(b.severity === 'high') - Number(a.severity === 'high');
@@ -62,14 +55,33 @@ function sortCluePriority(a: EffectiveFinding, b: EffectiveFinding): number {
   return CLUE_TYPE_ORDER.indexOf(a.type) - CLUE_TYPE_ORDER.indexOf(b.type) || a.id.localeCompare(b.id);
 }
 
+function effectiveStatusFromFindings(findings: ClueDTO[]): ComplianceStatus {
+  const active = findings.filter((finding) => finding.review !== 'dismissed');
+  if (active.some((finding) => finding.severity === 'high')) return 'violation';
+  if (active.length > 0) return 'suspect';
+  return 'compliant';
+}
+
 export default function ReplayPage() {
   const { clipId } = useParams();
   const location = useLocation();
-  const { clips } = useRegulation();
-  const defaultClip = clips.find((item) => item.id === DEFAULT_CLIP_ID) ?? clips[0];
-  const clip = clipId ? clips.find((item) => item.id === clipId) : defaultClip;
+  const optionsRequest = useRequest((signal) => clipsApi.options(signal), []);
+  const effectiveClipId = clipId ?? optionsRequest.data?.defaultClipId ?? '';
+  const detailRequest = useRequest(
+    (signal) => clipsApi.detail(effectiveClipId, signal),
+    [effectiveClipId],
+    { enabled: Boolean(effectiveClipId) },
+  );
 
-  if (!clip) {
+  const options = optionsRequest.data?.results ?? [];
+  const errorMessage = detailRequest.error ?? optionsRequest.error;
+
+  const retry = () => {
+    if (optionsRequest.error) optionsRequest.refetch();
+    if (detailRequest.error) detailRequest.refetch();
+  };
+
+  if (errorMessage === '服务片段不存在') {
     return (
       <>
         <PageHeader eyebrow="服务回放" title="未找到服务片段" />
@@ -89,25 +101,59 @@ export default function ReplayPage() {
     );
   }
 
-  return <ReplayWorkbench key={`${clip.id}:${location.search}`} clip={clip} />;
+  if (errorMessage) {
+    return (
+      <>
+        <PageHeader eyebrow="服务回放" title="服务回放" />
+        <ErrorState message={errorMessage} onRetry={retry} />
+      </>
+    );
+  }
+
+  if (
+    optionsRequest.loading ||
+    detailRequest.loading ||
+    !optionsRequest.data ||
+    !detailRequest.data ||
+    effectiveClipId === ''
+  ) {
+    return (
+      <>
+        <PageHeader eyebrow="服务回放" title="服务回放" />
+        <LoadingState label="正在加载回放片段…" />
+      </>
+    );
+  }
+
+  return (
+    <ReplayWorkbench
+      key={`${detailRequest.data.clip.id}:${location.search}`}
+      detail={detailRequest.data}
+      options={options}
+    />
+  );
 }
 
-function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
+function ReplayWorkbench({
+  detail,
+  options,
+}: {
+  detail: ClipDetail;
+  options: ClipSummary[];
+}) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { clips, effectiveFindings, processFinding } = useRegulation();
+  const { clip, context, rule, evaluation } = detail;
+  const [findings, setFindings] = useState<ClueDTO[]>(detail.findings);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+  const [processError, setProcessError] = useState<string | null>(null);
   const duration = clip.clipDuration;
   const frameCount = clip.frames.length;
-  const institution = INSTITUTION_MAP[clip.institutionId];
-  const caregiver = CAREGIVER_MAP[clip.caregiverId];
-  const elder = ELDER_MAP[clip.elderId];
-  const service = SERVICE_MAP[clip.serviceId];
-  const rule = RULE_MAP[clip.serviceId];
 
   const initial = useMemo(() => {
     const clueParam = searchParams.get('clue');
     const clue = clueParam
-      ? effectiveFindings.find((finding) => finding.id === clueParam && finding.clipId === clip.id) ?? null
+      ? detail.findings.find((finding) => finding.id === clueParam && finding.clipId === clip.id) ?? null
       : null;
     const rawT = searchParams.get('t');
     const parsedT = rawT !== null && rawT.trim() !== '' ? Number(rawT) : Number.NaN;
@@ -130,29 +176,24 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
   const [selectedClueId, setSelectedClueId] = useState<string | null>(initial.clue?.id ?? null);
   const timeRef = useRef(initial.startAt);
 
-  const evaluation = useMemo(() => evaluateClip(clip, rule), [clip, rule]);
-  const clipFindings = useMemo(
-    () => effectiveFindings.filter((finding) => finding.clipId === clip.id),
-    [effectiveFindings, clip.id],
-  );
   const activeClipFindings = useMemo(
     () =>
-      clipFindings
+      findings
         .filter((finding) => finding.review !== 'dismissed')
         .sort((a, b) => a.focusSec - b.focusSec || a.id.localeCompare(b.id)),
-    [clipFindings],
+    [findings],
   );
   const orderedFindings = useMemo(
-    () => [...clipFindings].sort(sortCluePriority),
-    [clipFindings],
+    () => [...findings].sort(sortCluePriority),
+    [findings],
   );
   const evidenceFinding = selectedClueId
-    ? effectiveFindings.find((finding) => finding.id === selectedClueId && finding.clipId === clip.id) ?? null
+    ? findings.find((finding) => finding.id === selectedClueId && finding.clipId === clip.id) ?? null
     : null;
-  const status = effectiveStatusOf(clip.id, effectiveFindings);
+  const status = effectiveStatusFromFindings(findings);
   const pendingCount = activeClipFindings.filter((finding) => finding.review === 'pending').length;
   const activeCount = activeClipFindings.length;
-  const dismissedCount = clipFindings.filter((finding) => finding.review === 'dismissed').length;
+  const dismissedCount = findings.filter((finding) => finding.review === 'dismissed').length;
 
   const seekTo = useCallback(
     (value: number, pause = true) => {
@@ -254,7 +295,7 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
   }, [togglePlay, stepFrame, seekTo, duration]);
 
   const handleSelectClue = useCallback(
-    (finding: EffectiveFinding) => {
+    (finding: ClueDTO) => {
       setSelectedClueId(finding.id);
       setTab('rules');
       seekTo(finding.focusSec);
@@ -262,13 +303,27 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
     [seekTo],
   );
 
+  const handleProcess = useCallback(async (findingId: string, action: DispositionAction) => {
+    if (processingId) return;
+    setProcessingId(findingId);
+    setProcessError(null);
+    try {
+      const updated = await cluesApi.dispose(findingId, action);
+      setFindings((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (reason) {
+      setProcessError(getErrorMessage(reason));
+    } finally {
+      setProcessingId(null);
+    }
+  }, [processingId]);
+
   const frameIndex = clamp(Math.floor(currentTime * FPS + 1e-6), 0, frameCount - 1);
 
   return (
     <>
       <PageHeader
         eyebrow="服务回放"
-        title={service.name}
+        title={context.serviceName}
         meta={
           <>
             <span className="meta-chip">服务时间 {clip.serviceStart}</span>
@@ -287,15 +342,11 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                   value={clip.id}
                   onChange={(event) => navigate(`/replay/${event.target.value}`)}
                 >
-                  {clips.map((item) => {
-                    const itemService = SERVICE_MAP[item.serviceId];
-                    const itemElder = ELDER_MAP[item.elderId];
-                    return (
-                      <option key={item.id} value={item.id}>
-                        {formatShortDate(item.serviceStart.slice(0, 10))} {item.serviceStart.slice(11)} · {itemElder?.name} · {itemService?.shortName}
-                      </option>
-                    );
-                  })}
+                  {options.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {formatShortDate(item.serviceStart.slice(0, 10))} {item.serviceStart.slice(11)} · {item.elderName} · {item.serviceShortName}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown size={15} aria-hidden="true" />
               </span>
@@ -340,8 +391,8 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
               showScene={showScene}
               showAnnotations={showAnnotations}
               evidenceFinding={evidenceFinding}
-              elderName={elder?.name ?? '服务对象'}
-              caregiverName={caregiver?.name ?? '护理员'}
+              elderName={context.elderName}
+              caregiverName={context.caregiverName}
             />
 
             <PlayerControls
@@ -416,20 +467,20 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                   <div>
                     <dt>服务对象</dt>
                     <dd>
-                      {elder?.name}
-                      <span>{elder?.gender} · {elder?.age} 岁 · {elder?.careLevel}</span>
+                      {context.elderName}
+                      <span>{context.elderGender} · {context.elderAge} 岁 · {context.elderCareLevel}</span>
                     </dd>
                   </div>
                   <div>
                     <dt>护理员</dt>
                     <dd>
-                      {caregiver?.name}
-                      <span>{caregiver?.title}</span>
+                      {context.caregiverName}
+                      <span>{context.caregiverTitle}</span>
                     </dd>
                   </div>
                   <div>
                     <dt>服务机构</dt>
-                    <dd>{institution?.name}</dd>
+                    <dd>{context.institutionName}</dd>
                   </div>
                   <div>
                     <dt>服务时间</dt>
@@ -484,6 +535,12 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                   </div>
                 ) : null}
 
+                {processError ? (
+                  <div className="inline-alert" role="alert">
+                    {processError}
+                  </div>
+                ) : null}
+
                 <RuleChecklist rule={rule} evaluation={evaluation} actualMinutes={clip.actualMinutes} />
 
                 <div className="side-section-head">
@@ -508,11 +565,12 @@ function ReplayWorkbench({ clip }: { clip: ServiceClip }) {
                         key={finding.id}
                         finding={finding}
                         clip={clip}
+                        processing={processingId === finding.id}
                         onSeek={(time) => {
                           setSelectedClueId(finding.id);
                           seekTo(time);
                         }}
-                        onProcess={(action) => processFinding(finding.id, action)}
+                        onProcess={(action) => handleProcess(finding.id, action)}
                         defaultOpen={finding.id === selectedClueId || finding.review !== 'dismissed'}
                       />
                     ))}

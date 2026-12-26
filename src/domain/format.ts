@@ -82,7 +82,7 @@ export function formatPercent(ratio: number | null | undefined, digits = 1): str
   return `${(ratio * 100).toFixed(digits)}%`;
 }
 
-export function formatUpdatedAt(value: string | undefined): string {
+export function formatUpdatedAt(value: string | null | undefined): string {
   if (!value) return '—';
   return value;
 }

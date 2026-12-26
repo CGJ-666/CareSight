@@ -4,15 +4,11 @@ import {
   REVIEW_LABEL,
 } from '@/domain/catalog';
 import {
-  availableDispositionActions,
-  type DispositionAction,
-} from '@/domain/compliance/engine';
-import {
   addSecondsToDateTime,
   formatClockPrecise,
   formatUpdatedAt,
 } from '@/domain/format';
-import type { EffectiveFinding, ServiceClip } from '@/domain/types';
+import type { ClueDTO, DispositionAction } from '@/domain/types';
 import { Button } from '@/components/ui/Button';
 import {
   ClueTypeBadge,
@@ -32,21 +28,19 @@ export function ClueEvidenceCard({
   clip,
   onSeek,
   onProcess,
+  processing = false,
   seekLabel = '定位证据时刻',
   defaultOpen = false,
 }: {
-  finding: EffectiveFinding;
-  clip: ServiceClip;
+  finding: ClueDTO;
+  clip: { serviceStart: string };
   onSeek?: (time: number) => void;
   onProcess: (action: DispositionAction) => void;
+  processing?: boolean;
   seekLabel?: string;
   defaultOpen?: boolean;
 }) {
-  const actions = availableDispositionActions({
-    review: finding.review,
-    rectification: finding.rectification,
-    updatedAt: finding.updatedAt ?? '',
-  });
+  const actions = finding.availableActions;
   const metricEntries = Object.entries(finding.metrics).slice(0, 4);
   const terminalNote =
     finding.review === 'dismissed'
@@ -126,6 +120,7 @@ export function ClueEvidenceCard({
                 key={action}
                 variant={isDismiss ? 'ghost' : 'primary'}
                 size="sm"
+                disabled={processing}
                 onClick={() => onProcess(action)}
               >
                 {ACTION_BUTTON_TEXT[action]}

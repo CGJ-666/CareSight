@@ -11,8 +11,8 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { DEMO_NOW } from '@/domain/types';
 import { useAuth } from '@/state/AuthStore';
+import { useMeta } from '@/state/MetaStore';
 
 const NAV_GROUPS = [
   {
@@ -146,14 +146,15 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const { session, logout } = useAuth();
+  const { meta } = useMeta();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login', { replace: true });
   };
 
@@ -191,7 +192,7 @@ export function AppShell() {
           <div className="topbar__right">
             <div className="topbar__data">
               <span className="live-dot" aria-hidden="true" />
-              数据截止 <strong>{DEMO_NOW}</strong>
+              数据截止 <strong>{meta?.dataCutoff ?? '加载中…'}</strong>
             </div>
           </div>
         </header>

@@ -18,8 +18,16 @@ function ScrollToTop() {
 }
 
 function RequireAuth() {
-  const { session } = useAuth();
+  const { status, session } = useAuth();
   const location = useLocation();
+  if (status === 'loading') {
+    return (
+      <div className="app-boot" role="status" aria-live="polite">
+        <span className="request-spinner" aria-hidden="true" />
+        <span>正在验证登录状态…</span>
+      </div>
+    );
+  }
   if (!session) {
     const from = `${location.pathname}${location.search}${location.hash}`;
     return <Navigate to="/login" replace state={{ from }} />;
